@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "id": "cmake_policy_version_compatibility",
+  "title": "CMake 旧策略兼容下限与后续编译阶段",
+  "category": "configuration",
+  "triggers": [
+    "Compatibility with CMake < 3.5 has been removed",
+    "CMAKE_POLICY_VERSION_MINIMUM",
+    "cmake_minimum_required",
+    "CMake 4"
+  ],
+  "tags": [
+    "cmake policy version compatibility",
+    "build configuration"
+  ],
+  "hypotheses": [
+    "新版 CMake 移除旧策略兼容性，项目仍声明过旧的策略基线；这是配置阻断而非编译器或源码功能缺陷。"
+  ],
+  "investigation": [
+    "核对当前 CMake 版本、最先失败的 cmake_minimum_required 及后续包含的子项目；只修当前错误及实际受影响入口。",
+    "VERSION min...policy_max 的后一项是已适配策略版本，不是允许运行的 CMake 版本上限；新策略行为需要项目证据。",
+    "在主办方已经解包并应用 quilt 的工作树中，维护补丁与实际 CMake 源文件是不同表示。平台采集有效工作树的差异，修改实际源文件即可交付。对发行补丁的修改需由补丁应用自身的错误支持。"
+  ],
+  "repair_options": [
+    {
+      "when": "配置器拒绝过旧兼容策略，源码可支持新的最低策略。",
+      "action": "对维护入口作最小、有依据的 cmake_minimum_required 调整并核对相关策略；CMake 4.0 移除 <3.5 兼容性，不等于盲目把所有项目升级到最新版策略。"
+    }
+  ],
+  "avoid": [
+    "不要禁用目标/测试绕过下一阶段失败，也不要把配置成功宣称整包成功。"
+  ],
+  "checks": [
+    "For a non-x86 target, an unguarded native ISA header in a source explicitly compiled by the current CMake target is a concrete blocker in the same build dependency chain, even when configuration aborted before compilation. Use actual interface inventories and an inspected public compatibility dependency when available; preserve algorithms, installed headers, and allocation contracts.",
+    "当目标是非 x86 时，可沿 CMake 直接列出的编译单元检查其头文件。若源文件无条件包含 x86 intrinsic 头，配置和编译是同一目标上两个可独立验证的阻塞点。inspect_simd_portability 提供来自当前文件的引用点和可用依赖清单。公共头文件的相对包含路径必须同时在开发包中成立。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "研究报告中可复用机制，经当前工具能力与公开接口复核；不是案例答案或当前修复成功证据。https://cmake.org/cmake/help/latest/command/cmake_minimum_required.html"
+  }
+}

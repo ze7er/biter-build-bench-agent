@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0",
+  "id": "paired_build_followup_interfaces",
+  "title": "Use the failing consumer from the latest full package build",
+  "category": "source_interface",
+  "triggers": [
+    "network is unreachable",
+    "wrong output in",
+    "was not found in the current environment"
+  ],
+  "tags": [
+    "GOPATH",
+    "geteuid",
+    "Coq"
+  ],
+  "hypotheses": [
+    "A nested Go build may use module downloads outside an otherwise offline Debian GOPATH build.",
+    "A numeric build UID may have no NSS account entry. A permission check that treats failed name lookup as success can grant directory access.",
+    "A removed iterator addition theorem may have a similarly named lemma for iterating addition, whose type is different."
+  ],
+  "investigation": [
+    "Compare the nested command's working directory, module identity and active GOPATH with the previous successful compiler invocation.",
+    "Inspect the failing test expression, its real output, numeric credential source and owner/group permission branches.",
+    "Read the equality's quantifiers and operation order from the locked proof library."
+  ],
+  "repair_options": [
+    {
+      "when": "A nested WASM build delegates to Go in a packaged GOPATH.",
+      "action": "Use the packaged import path in offline mode and keep the normal module path for ordinary upstream builds."
+    },
+    {
+      "when": "A permission decision depends on a passwd lookup for numeric IDs.",
+      "action": "Use the kernel's effective numeric credentials for the access decision and preserve the owner and group checks."
+    },
+    {
+      "when": "An iterator composition rewrite is missing.",
+      "action": "Find the actual composition equality in the current library and update equivalent uses against its type."
+    }
+  ],
+  "avoid": [
+    "Downloading unlocked versions or hiding a failing test."
+  ],
+  "checks": [
+    "Use the exact prior tree and log from one build, rerun package tests and preserve successful controls."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Follow-up failures in an offline Debian build."
+  }
+}

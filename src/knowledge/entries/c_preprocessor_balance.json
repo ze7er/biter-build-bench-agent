@@ -1,0 +1,47 @@
+{
+  "id": "c_preprocessor_balance",
+  "title": "条件编译修改不完整",
+  "category": "compilation",
+  "triggers": [
+    "unterminated #if",
+    "unterminated #else",
+    "unterminated #ifdef",
+    "expected declaration or statement at end of input"
+  ],
+  "tags": [
+    "preprocessor",
+    "conditional",
+    "endif",
+    "条件编译"
+  ],
+  "hypotheses": [
+    "新增或修改条件分支时遗漏了闭合指令；也可能是更早的注释或续行影响了预处理结构。"
+  ],
+  "investigation": [
+    "读取报错行附近及该条件块的起点和终点，配对 #if/#elif/#else/#endif。",
+    "查看本次 diff，核对新旧后端的条件是否同时覆盖头文件、函数、宏和对象选择。",
+    "用原始源码作比较；错误行可能只是前面结构错误的后果。"
+  ],
+  "repair_options": [
+    {
+      "when": "能够确定哪个分支缺失或多出闭合指令，且掌握完整原始分支边界。",
+      "action": "修复对应条件块的配对和作用范围，保留各架构分支的必要定义。"
+    }
+  ],
+  "avoid": [
+    "不要在文件末尾盲目追加 #endif。",
+    "不要删除功能代码或整个旧后端来消除结构报错。",
+    "不要把静态解析能力不足直接当成源码错误。"
+  ],
+  "checks": [
+    "条件指令结构闭合且没有重复 else。",
+    "分支内用到的类型、宏、函数声明和实现仍可达。",
+    "目标架构和保留架构选择与构建配置一致。"
+  ],
+  "schema_version": "1.0",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Generic diagnostics and language/build contracts; no Case answers or official-feedback inputs."
+  }
+}

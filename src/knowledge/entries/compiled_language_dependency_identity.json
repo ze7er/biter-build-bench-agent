@@ -1,0 +1,49 @@
+{
+  "id": "compiled_language_dependency_identity",
+  "title": "编译依赖身份：真实来源、私有重建和有效输入",
+  "triggers": [
+    "makes inconsistent assumptions over library",
+    "not a compilation unit description",
+    "wrong magic number",
+    "inconsistent assumptions over interface"
+  ],
+  "tags": [
+    "Coq",
+    "OCaml",
+    ".vo",
+    ".cmxa"
+  ],
+  "hypotheses": [
+    "已安装编译库仍可能记录错误的编译器格式或导入指纹；改项目证明、驱动或已满足的版本下限不能改变该库。"
+  ],
+  "investigation": [
+    "从原日志确定被拒绝的精确路径与实际消费者；inspect_dependency_files 提供归属、源码清单、格式头，include_content=true 可读源码和元数据。",
+    "比较同一格式类别的库和编译器标记。文件存在不证明兼容；native 失败不证明 bytecode 可用。",
+    "区分现在的工具权限与未来构建配方：可以在仓库里写规则，在目标构建时复制已安装的真实源码到私有目录并重编译，不需要修改 /usr。",
+    "逐项落实 来源源码→实际编译命令→新文件→逻辑/物理映射→原消费者→使用完后的清理；每个箭头必须有实际规则。"
+  ],
+  "repair_options": [
+    {
+      "when": "依赖包提供完整可用源码。",
+      "action": "在仓库维护规则中复制真实源码，重新生成必要编译闭包并使原 build/test/install 消费新产物。不得把可读依赖源码误称为缺失输入。"
+    },
+    {
+      "when": "确有另一个兼容产物或编译模式的证据。",
+      "action": "在最小范围选择它，保留完整功能和测试；对同样格式不兼容的另一模式不能使用此方案。"
+    }
+  ],
+  "avoid": [
+    "不改 magic 字节、不造空库、不跳测试、不删证明、不修改系统依赖；真实上游空模块可原样重建。",
+    "固定依赖池中提高已满足下限、增加无法满足的上限、换 Make/Dune 或只声明已有 theory，都不会重建失败产物。"
+  ],
+  "checks": [
+    "核对当前源码中的全部生产者、消费者和生命周期；不能把尚未执行的目标构建当作成功，也不能仅因未执行而拒绝合理候选。"
+  ],
+  "schema_version": "1.0",
+  "category": "source-interface",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General compiler artifact reconstruction and consumer contracts; no case IDs or case patch payloads."
+  }
+}

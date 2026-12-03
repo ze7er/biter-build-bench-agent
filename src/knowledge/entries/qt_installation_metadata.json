@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "id": "qt_installation_metadata",
+  "title": "Qt installation variables versus target properties",
+  "category": "configuration",
+  "triggers": [
+    "plugin directory cannot be detected",
+    "QT_INSTALL_PLUGINS",
+    "QT6_INSTALL_PLUGINS",
+    "Qt6::qmake"
+  ],
+  "tags": [
+    "build configuration"
+  ],
+  "hypotheses": [
+    "An imported qmake query can fail or produce empty output even when Qt development packages are installed. Qt6 installation metadata is exported as CMake variables, not arbitrary target properties."
+  ],
+  "investigation": [
+    "Inspect find_package(Qt6), Qt version and the current install destination contract. Preserve explicit packaging/cache overrides.",
+    "QT6_INSTALL_PLUGINS can be relative to QT6_INSTALL_PREFIX. Check variables, absolute paths and -NOTFOUND correctly; CMake treats -NOTFOUND as false.",
+    "Capture RESULT_VARIABLE and ERROR_VARIABLE for executable fallbacks. Do not infer a missing package solely from a silent query."
+  ],
+  "repair_options": [
+    {
+      "when": "Qt6 Core has loaded QtInstallPaths and no explicit plugin directory was provided.",
+      "action": "Use QT6_INSTALL_PLUGINS as a variable; retain an absolute value or join a relative value with QT6_INSTALL_PREFIX. Keep platform-specific plugin subdirectory installation intact."
+    },
+    {
+      "when": "Installation variables are unavailable and a qmake target exists.",
+      "action": "Resolve the executable and query it with recorded exit status/stderr; accept only a successful nonempty path and report a useful fatal diagnostic otherwise."
+    }
+  ],
+  "avoid": [
+    "Do not invent a QT6_INSTALL_PLUGINS property on Qt6::Core or assume the build-machine qmake describes the target installation.",
+    "Do not remove the plugin install rule or replace a missing path with a temporary build directory."
+  ],
+  "checks": [
+    "Follow every branch to the actual install destination; preserve user overrides and avoid repeating a known failing query as the only repair."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Qt 6 installation metadata: https://github.com/qt/qtbase/blob/v6.6.2/src/corelib/QtInstallPaths.cmake.in ; general interface guidance, not Case evidence."
+  }
+}

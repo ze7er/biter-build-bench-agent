@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "id": "wasm_host_contract",
+  "title": "Go WASM runtime and host entrypoints",
+  "category": "source_interface",
+  "triggers": [
+    "Go JS shim code",
+    "wasm_exec.js"
+  ],
+  "tags": [
+    "compile",
+    "interface"
+  ],
+  "hypotheses": [
+    "A compiler release can split a shared JS runtime and its Node launcher and switch the global receiver."
+  ],
+  "investigation": [
+    "Read the generated-file producer, original compiler shim and companion Node launcher, browser worker, CLI wrapper and how argv/instantiate/require are passed."
+  ],
+  "repair_options": [
+    {
+      "when": "When the observed target sources and active consumer match.",
+      "action": "Preserve both branches by detecting the observed shim contract. In the split format adapt the shared runtime to the worker's isolated global, bind the free fs name to that object after fallback initialization. For the Node path provide real fs (including existing Unicode write handling), crypto, performance and encoders and run the actual Go entrypoint with the original arguments, environment, exit code and overridden WebAssembly.instantiate. Keep Node-only startup out of worker bundles."
+    }
+  ],
+  "avoid": [
+    "Suppressing diagnostics or bypassing the original feature or test."
+  ],
+  "checks": [
+    "Run the generated CLI and the browser bundle. Inlining a CommonJS runtime into its host can capture Node's local crypto module instead of the global WebCrypto-compatible object installed by the host. Preserve the original module scope at the inclusion point.",
+    "Trace native CLI, wasm CLI and worker independently including Go startup and worker stream handlers. Unknown compiler layouts should give actionable errors."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Compiler and dependency interface migration."
+  }
+}

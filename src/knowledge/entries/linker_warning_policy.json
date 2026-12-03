@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "id": "linker_warning_policy",
+  "title": "链接器警告与退出策略组合",
+  "category": "linking",
+  "triggers": [
+    "GCS is required by -z gcs",
+    "--fatal-warnings",
+    "lacks the necessary property note"
+  ],
+  "tags": [
+    "GNU ld",
+    "AArch64",
+    "GCS",
+    "BTI",
+    "warning policy"
+  ],
+  "hypotheses": [
+    "链接器可因 --fatal-warnings 在只有 warning 的输出中失败；没有 undefined reference 不代表缺少根因日志。",
+    "属性标记警告可能来自外部共享依赖，需区分当前对象不合格与已安装依赖在工具链过渡期缺少标记。"
+  ],
+  "investigation": [
+    "读取失败链接的完整命令，核对 --fatal-warnings/--no-fatal-warnings 的最终顺序，再对应同一目标的 warning。不要仅凭单独 warning 就认定致命。",
+    "检查共享库、模块和可执行程序是否分别继承链接策略；CMAKE_EXE_LINKER_FLAGS 不影响共享库或模块。",
+    "查明实际 Binutils 版本及支持的报告选项，区分 gcs-report 与 gcs-report-dynamic。-mbranch-protection 的代码生成和 GCS 依赖属性报告是不同层。"
+  ],
+  "repair_options": [
+    {
+      "when": "失败是已确认的外部 DSO 属性报告与 fatal-warnings 策略冲突，且工具链支持专项兼容控制。",
+      "action": "在当前架构和实际共享库/模块维护入口使用专项报告策略，例如已支持的 -Wl,-z,gcs-report-dynamic=none，只调整已确认的外部动态输入报告；保留本模块代码生成、输出属性及其他链接检查，不伪造依赖的属性标记。"
+    },
+    {
+      "when": "确实是当前项目的汇编或对象缺少所要求的安全属性。",
+      "action": "修复实际对象的代码生成与合法属性说明，再复核所有同因对象；不能给不满足要求的代码直接补一个虚假 property note。"
+    }
+  ],
+  "avoid": [
+    "不要断言 warning 永远不影响构建。",
+    "不要无条件关闭全部 hardening、--no-undefined 或所有告警检查。",
+    "不要用重装或升级系统依赖代替可重放的仓库内方案。"
+  ],
+  "checks": [
+    "原来的警告、失败目标与最终 fatal 策略有对应证据；专项选项在实际版本中存在。",
+    "候选覆盖原日志同因的库与模块目标；构建验证仍由外部执行。",
+    "ARM 专用链接选项须限定在支持它的目标架构或真实特性探测路径。源包 Architecture:any 时不能把 AArch64 的 GCS 控制无条件加入所有架构；x86 GNU ld 会拒绝该选项。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "GNU ld 公开的 fatal-warnings 与 AArch64 property 诊断策略。依据：https://sourceware.org/binutils/docs-2.45/ld/ARM.html 和 GNU ld Options；无案例身份、固定补丁或验证答案。"
+  }
+}

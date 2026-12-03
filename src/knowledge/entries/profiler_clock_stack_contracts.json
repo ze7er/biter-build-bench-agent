@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "id": "profiler_clock_stack_contracts",
+  "title": "采样分析器的时钟、线程及根帧契约",
+  "category": "tests",
+  "triggers": [
+    "_run_module_code",
+    "test_timing_thread",
+    "test_state_management",
+    "test_multiple_contexts"
+  ],
+  "tags": [
+    "tests"
+  ],
+  "hypotheses": [
+    "计时更新、线程调度、解释器根帧裁剪可能是相互独立的故障。",
+    "本条为未经本轮实验的通用调查建议，命中不是当前根因证明。"
+  ],
+  "investigation": [
+    "分别记录订阅状态、时间源、等待条件与实际调用栈。",
+    "对照解释器版本及CLI入口/模块执行路径，查真实根帧裁剪逻辑。",
+    "把时钟未推进、状态耗时和帧名差异分开复现。",
+    "多个订阅者的等待条件应按测试目的判断：任一满足就退出与全部满足才退出不等价，不能靠增加 sleep 掩盖未被采样的上下文。",
+    "墙钟耗时与 CPU 忙等待不是同一度量；将解释器版本、线程/GIL 调度、计时基准和 runpy 入口栈分别核对。"
+  ],
+  "repair_options": [
+    {
+      "when": "已定位采样实现或入口裁剪违反当前支持接口约定。",
+      "action": "修正对应实现；时序测试仅在有调度边界依据时调整同步。"
+    }
+  ],
+  "avoid": [
+    "不统一延长sleep或降低时间断言来解释不同类型失败。"
+  ],
+  "checks": [
+    "订阅启停、时间单调性、多个上下文和CLI根帧分别验证。",
+    "同源码的一次原失败未重现只记录为观察变化，不推断是 Agent 修复；不同解释器分别保留完整测试结果。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "从开发调查报告抽象的通用条件与检查；未提供本轮修复效果证明。案例身份、验证分数、报告路径及固定补丁不进入运行时知识。"
+  }
+}

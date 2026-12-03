@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "id": "python_extension_include_contracts",
+  "title": "Python C 扩展：依赖已安装但编译命令缺少 include 路径",
+  "category": "interface_compatibility",
+  "triggers": [
+    "numpy/arrayobject.h",
+    "numpy/ndarrayobject.h",
+    "numpy/ndarraytypes.h"
+  ],
+  "tags": [
+    "numpy.get_include",
+    "Python.h",
+    "CCXXFLAGS",
+    "include_dirs"
+  ],
+  "hypotheses": [
+    "Python 运行包可同时携带 C 头文件；import 成功或包已安装不保证 C 编译器会搜索扩展依赖的 include 目录。"
+  ],
+  "investigation": [
+    "对照报错头文件与实际失败编译命令的 -I/-isystem，查看构建规则怎样产生该命令。区分包缺失、安装位置和 include 根目录缺失，不先猜一个 -dev 包名。",
+    "NumPy 的公开 numpy.get_include() 返回 C include 根目录；必须使用该扩展构建实际选择的 Python 解释器。多 Python 版本循环、虚拟环境及发行版布局需逐次保持解释器一致。",
+    "追踪 Make/CMake/setup 的目标局部 flags、覆盖顺序和传递，确认修复改变失败命令，而非只修改未使用的变量。Python sysconfig include 只保证 Python.h，并不包含每个扩展依赖。"
+  ],
+  "repair_options": [
+    {
+      "when": "NumPy 确实是构建依赖而当前编译规则没有它的头文件根目录。",
+      "action": "在项目维护的构建规则中用当前 Python 的 numpy.get_include() 获取路径，加入实际消费该头文件的目标 include flags，保留依赖声明和已有 flags。"
+    },
+    {
+      "when": "有明确包归属证据证明头文件实际未安装。",
+      "action": "添加正确构建依赖，同时核对安装后有效 include 命令；不能用空目录冒充头文件。"
+    }
+  ],
+  "avoid": [
+    "不硬编码当前机器的 Python 次版本或 dist-packages 布局；不在运行 Agent 的宿主环境取路径写死到目标源码。",
+    "不仅新增包名而保留同一条缺 -I 的失败编译命令。"
+  ],
+  "checks": [
+    "核对各解释器构建的路径与同一解释器关联；引入的新变量确实流入原失败动作。",
+    "保留 Python 扩展和测试。静态路径推导不能代替目标构建成功。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Public language/compiler/API mechanisms; conditions require current source and log evidence. No Case identity, fixed patch, or target-build claim."
+  }
+}

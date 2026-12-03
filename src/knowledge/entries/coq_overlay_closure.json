@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "id": "coq_overlay_closure",
+  "title": "Coq private library closure",
+  "category": "source_interface",
+  "triggers": [
+    "makes inconsistent assumptions over library",
+    "coq_makefile"
+  ],
+  "tags": [
+    "compile",
+    "interface"
+  ],
+  "hypotheses": [
+    "Compiled libraries encode digests from their compiler and prerequisites."
+  ],
+  "investigation": [
+    "Start at the first inconsistent .vo and follow all transitive From/Require dependencies of the consumer, including sibling subpackages. Inspect archived .v files per namespace, plugins, and active build and test recipe."
+  ],
+  "repair_options": [
+    {
+      "when": "When the observed target sources and active consumer match.",
+      "action": "Stage only sources in a private tree preserving logical paths. Build transitive prerequisites in coqdep order by enumerating actual .v inputs to coq_makefile with one consistent -R/-Q root. A recipe must forward private load paths to the consuming build/test/install; ensure system registrations cannot take priority. Derive parallelism from packaging limits."
+    }
+  ],
+  "avoid": [
+    "Suppressing diagnostics or bypassing the original feature or test."
+  ],
+  "checks": [
+    "Check private paths survive recursive make and clean; stale .vo copies are excluded. Verify that all imported siblings see the same identity."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Compiler and dependency interface migration."
+  }
+}

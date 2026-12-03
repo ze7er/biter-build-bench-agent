@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "id": "proof_namespace_rename",
+  "title": "Resolve removed proof lemma against installed source",
+  "category": "source_interface",
+  "triggers": [
+    "was not found in the current environment",
+    "The reference"
+  ],
+  "tags": [
+    "compile",
+    "interface"
+  ],
+  "hypotheses": [
+    "An imported lemma can move or acquire a name with a different convention."
+  ],
+  "investigation": [
+    "Compare theorem hypotheses, goal direction, argument implicitness and repository-provided compatibility notations. Locate the actual candidate declaration in dependency source."
+  ],
+  "repair_options": [
+    {
+      "when": "When the observed target sources and active consumer match.",
+      "action": "If a source-backed replacement has the same shape, change the failing application only. A local notation for a finite-set lemma can suggest naming correspondences in the underlying library. Prove any mismatched direction explicitly."
+    }
+  ],
+  "avoid": [
+    "Suppressing diagnostics or bypassing the original feature or test."
+  ],
+  "checks": [
+    "Verify the candidate is in scope at this line, the tactic instantiates the right side of the relation, and every original proof is checked."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Compiler and dependency interface migration."
+  }
+}

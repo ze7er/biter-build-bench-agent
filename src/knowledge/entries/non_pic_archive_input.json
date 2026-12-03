@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "id": "non_pic_archive_input",
+  "title": "共享链接读取非 PIC 依赖归档时的输入闭包",
+  "category": "linking",
+  "triggers": [
+    "relocation R_X86_64_PC32",
+    "recompile with -fPIC",
+    ".a(",
+    "can not be used when making a shared object"
+  ],
+  "tags": [
+    "PIC",
+    "static archive",
+    "dependency source",
+    "shared library"
+  ],
+  "hypotheses": [
+    "链接器点名 .a(member.o) 时，拒绝的重定位属于该归档成员；当前扩展或共享库的源文件已经 -fPIC 并不改变依赖对象。",
+    "开发包中的 .so 可能是悬空链接，或实际没有运行时共享对象；不能仅凭名称断定链接器会选择共享库。"
+  ],
+  "investigation": [
+    "确认实际失败输入是当前对象、普通静态归档、LTO 归档还是已安装共享库；沿原始命令的 -L/-l 和文件归属追踪，不把所有 PC32 错误都等同于一个机制。",
+    "用 inspect_dependency_files 核对完整库路径、符号链接目标、登记归属、source_package/source_version，以及所需源码是否确实在输入中。头文件不能代替实现；剥离 LTO、修改引用方 PIC 或把 .a 命名为 .so 都不能重新编译归档成员。",
+    "若必须在当前仓库重建缺失或不兼容的依赖，先用 inspect_dependency_source 获取锁定版本的官方原始源码并核对 Debian patches/series、许可和接口；有边界地导入真实实现与许可，不编造替代实现。源码未找到时应报告准确的输入缺口。"
+  ],
+  "repair_options": [
+    {
+      "when": "可用兼容共享库已存在且路径/归属已确认。",
+      "action": "在真实链接入口选择该共享库，保留所需依赖闭包和运行时路径约束。"
+    },
+    {
+      "when": "只有非 PIC 归档，且已获得可重现的匹配版本依赖源码。",
+      "action": "将完整所需实现、头文件和许可证接入当前维护构建，以 PIC 重新编译，并在当前共享链接选择这些新对象；记录原始源码版本和校验值，保留接口、格式和测试。可用 import_dependency_source_files 复制已验证原始文本，再自行实现构建接线。"
+    }
+  ],
+  "avoid": [
+    "不向不支持该重定位的目标机械添加 -z notext。",
+    "不把源码缺失判为模型不会 PIC，也不从残缺声明猜测库实现。",
+    "不关闭共享模块、删导出函数、绕过测试或替换为占位库。"
+  ],
+  "checks": [
+    "最终候选必须改变被拒绝的那个对象的产生或选择路径。",
+    "inspect_dependency_source 只读取证据，不会把源码复制进仓库。选择源码重建后，应在本轮实际调用 import_dependency_source_files 导入完整所需实现、头和许可，或写出确实能在配置/编译前提供源码的完整维护规则；不能把缺失文件推给没有定义的后续供应步骤。",
+    "新增 glob/源文件列表必须有真实匹配文件或有源码支持的生成路径。删掉已使用的库参数，再引用一个空目录，即使共享链接暂时允许未定义符号，也没有保留库功能。注释说已 vendored 不是实际导入。",
+    "确认所有重编译源文件、私有头、编译定义、库依赖、版权和打包输入完整；原始依赖源码不是研究答案，新增源码必须可追溯。",
+    "若锁定索引显示 .so 是悬空链接，Path.exists() 将为 false；再回退原 -l 参数仍会选择同一个失败归档，不是修复。不存在的共享对象不能等到本地验证再假设它会出现。可读原始源码已有导入工具时，应实际完成源码交付及 PIC 接线。",
+    "预编译 .so 不是 C 源文件，应经 extra_objects 或受支持链接参数传入；不要加入 sources 触发未知源文件类型。",
+    "自写私有归档配方中的工具必须有实际默认值；RANLIB 不能假定由 GNU make 内建提供，空工具变量会把归档路径当作程序执行。AR 的索引选项已完成的工作不必重复。",
+    "从非默认 Makefile（例如包装规则文件）递归调用 make 时，应核对 -f 是否传给真实规则入口。GNU make 不会自动把非默认入口文件名传给递归 make；没有默认 Makefile 时，新定义的规则不会凭空可见。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "ELF PIC 与静态归档链接机制、依赖源输入闭包和 Debian 官方源码描述文件的校验语义。无包名、Case ID、预制补丁或通过结论。"
+  }
+}

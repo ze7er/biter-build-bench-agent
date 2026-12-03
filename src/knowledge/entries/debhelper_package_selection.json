@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "id": "debhelper_package_selection",
+  "title": "Debhelper 分阶段安装与包选择集合",
+  "category": "packaging",
+  "triggers": ["Directory nonexistent", "Cannot open: No such file or directory", "dh_install", "binary-arch", "binary-indep"],
+  "tags": ["Architecture: all", "execute_after", "debhelper", "staging"],
+  "hypotheses": ["安装命令没有报错但目标目录不存在，可能因当前架构阶段的包选择为空，后续 tar/cp 才失败。"],
+  "investigation": [
+    "若日志为 binary-arch/-B，Architecture: all 包的处理本就应留给 indep 阶段；不能以本次不跑 indep 为由强行在 arch 中打包 all。追踪失败 hook 内的显式 dh_install 和随后 tar/追加文件，先前额外调用一次通用 dh_install -i 不会自动执行这些显式生产者，也不会改变随后命令继承的选择范围。",
+    "从 debian/control 逐个确认受影响二进制包的 Architecture，再把每包的完整文件生产者与消费者映射到 binary-arch/binary-indep 及 dh hook 后缀；不能只修第一处失败的包。",
+    "逐项计算 -a、-i、-p、-N 以及环境继承后的包选择；-p 表示选择，-N 表示排除，同一包不能一边选择一边排除。",
+    "追踪目录的真正生产者，检查安装、追加文件、归档及删除 staging 是否属于同一包阶段。DKMS 源码包仍由 control Architecture 决定阶段；dh-sequence-dkms 不使 Architecture: all 包绕过 -arch 选择限制。"
+  ],
+  "repair_options": [{"when": "失败命令只处理 Architecture: all 包，却在架构相关安装阶段也执行。", "action": "把该包的完整安装和归档逻辑放到受支持的 -indep hook 或明确对应阶段，保留命令及包内容；核对原构建会实际执行 binary-indep。"}],
+  "avoid": ["不以 mkdir 创建空目录掩盖文件生产者未执行。", "不猜测 -N 能取消 -a/-i 限制；排除目标包会让安装无效。", "不把缺失归档改成可选或吞掉 tar 错误。"],
+  "checks": ["生产者与消费者只在正确阶段执行，选择集合包含目标包且不同时排除它。", "全部预期源码和安装文件仍进入原来的二进制包，架构相关包的原行为保留。"],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {"kind": "curated_general_pattern", "scope": "通用 Debian debhelper 包选择和架构阶段契约；无包名、固定路径或预制修复。"}
+}

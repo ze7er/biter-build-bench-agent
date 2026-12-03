@@ -1,0 +1,40 @@
+{
+  "id": "portable_atomic_backend_closure",
+  "title": "便携体系结构后端的归档对象与原子接口",
+  "category": "portability",
+  "triggers": [
+    "can't cd to posix-",
+    "undefined reference to 'tas'"
+  ],
+  "tags": [
+    "atomic",
+    "archive",
+    "backend"
+  ],
+  "hypotheses": [
+    "将体系结构映射到现成的便携目录，仍可能缺少实际调用者需要的原子操作或归档成员。"
+  ],
+  "investigation": [
+    "沿当前 Make 入口核对后端选择、归档的对象清单、实际文件和锁调用者的声明。",
+    "按完整声明类型实现原子操作。项目头文件可能重定义 long 等类型，指针转成更窄类型可能只更新锁字的一部分。",
+    "GNU Make 的条件表达式不会执行反引号 shell 命令。目标名称必须在负责解析它的层次被求值。"
+  ],
+  "repair_options": [
+    {
+      "when": "选中的便携后端缺少调用者要求的原子原语。",
+      "action": "使用工具链可用的原子内建或项目既有实现，保持原接口的旧值、宽度和内存顺序语义，并加入实际归档对象清单。"
+    }
+  ],
+  "avoid": [
+    "仅改变目录映射，或引入目标 ISA 不支持的另一架构汇编。"
+  ],
+  "checks": [
+    "核对所需符号的声明和实现一致、对象进入实际归档、所有调用者选择同一后端。"
+  ],
+  "schema_version": "1.0",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "基于公开接口契约与当前源码调查归纳的适用条件，运行时仍需逐项核对源码和诊断。"
+  }
+}

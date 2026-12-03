@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "id": "native_loader_symbol_ownership",
+  "title": "Symbol ownership at native module load",
+  "category": "runtime",
+  "triggers": [
+    "undefined symbol:",
+    "Failed to import test module"
+  ],
+  "tags": [
+    "runtime"
+  ],
+  "hypotheses": [
+    "An extension may link successfully and fail at import because a transitive DSO expects a symbol unavailable from its loaded provider."
+  ],
+  "investigation": [
+    "Read the exact failing action, caller, DSO and mangled symbol. Distinguish a local link-input omission, an incorrect library search path, and an incompatible dependency pair. Use target evidence only."
+  ],
+  "repair_options": [
+    {
+      "when": "A required symbol belongs to an external DSO.",
+      "action": "Repair a local selection or link rule only when an ABI-compatible provider exists in the target inputs. If the required dependency binaries are incompatible and no valid local selection exists, identify the dependency pair requiring rebuild and record the external blocker."
+    }
+  ],
+  "avoid": [
+    "Retain required library loads, version interfaces, functional tests and dependency constraints. Do not move an error past the import test, fabricate a symbol or guess an ABI pin."
+  ],
+  "checks": [
+    "Check the requesting DSO's undefined symbols and provider exports when available; package filenames alone cannot establish ABI compatibility."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General source and current-log reasoning. No case identity or prepared repair."
+  }
+}

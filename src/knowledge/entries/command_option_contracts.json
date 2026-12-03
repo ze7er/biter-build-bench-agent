@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "id": "command_option_contracts",
+  "title": "子命令、配置动作与依赖对象的公共接口",
+  "category": "configuration",
+  "triggers": [
+    "option --build-base",
+    "invalid action",
+    "Unknown method",
+    "get_compile_args",
+    "linker input file not found"
+  ],
+  "tags": [
+    "configuration"
+  ],
+  "hypotheses": [
+    "参数可能传给不接受它的子命令，配置动作或对象方法也可能并非当前工具的公共接口。",
+    "本条为未经本轮实验的通用调查建议，命中不是当前根因证明。"
+  ],
+  "investigation": [
+    "读实际命令/配置行，确定接收参数的工具、子命令和版本。",
+    "核对合法选项、动作和方法；相似名称的接口不能互换。",
+    "过滤或重建依赖对象时检查传递参数，避免又继承原始坏参数。",
+    "修改某个模式默认值时，建立所有相关布尔状态的真值表并穷举赋值位置。已有 all/extra 选项可能依赖另一个标志的原默认值；修改默认后需显式恢复全量组合。新增选项必须在真实解析分支存在，注释、帮助和最终说明不能充当实现。"
+  ],
+  "repair_options": [
+    {
+      "when": "当前接口文档及实际对象类型证明用法不合法，替代接口保持原功能。",
+      "action": "使用当前工具支持的接口修正调用链，并回读最终命令、依赖和安装结果。"
+    }
+  ],
+  "avoid": [
+    "不凭错误文案猜方法名；不以过滤掉全部依赖作为修复。"
+  ],
+  "checks": [
+    "配置阶段完成且最终参数无重复坏输入；原功能和依赖保留。",
+    "无参数、启用、禁用、全量及不同先后顺序均有可达且一致的状态；所有原可用功能仍存在显式入口。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "从开发调查报告抽象的通用条件与检查；未提供本轮修复效果证明。案例身份、验证分数、报告路径及固定补丁不进入运行时知识。"
+  }
+}

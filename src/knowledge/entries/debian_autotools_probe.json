@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "id": "debian_autotools_probe",
+  "title": "Debian 与 Autotools 编译器探针失败的调查路径",
+  "category": "build",
+  "triggers": ["C compiler cannot create executables", "C++ compiler cannot create executables", "dh_auto_configure", "dpkg-buildflags"],
+  "tags": ["autotools", "configure", "debian/rules"],
+  "hypotheses": ["configure 的汇总报错可能来自外部参数、链接环境或工具链接口；必须回到失败探针，不能从汇总句推断缺少编译器。"],
+  "investigation": [
+    "读 config.log 对应探针的命令、第一条实际诊断、退出状态与 conftest 内容；版本探测中的 -V 等失败可能是预期行为，不能仅按 error 字样选择根因。保留原始参数拼写与行号。",
+    "沿 debian/rules 的 override_dh_auto_configure、导出变量与 dh_auto_configure 追到 configure.ac 的编译器宏；仅在日志指向编译或链接源码时继续读取实现文件。",
+    "参数在仓库中找不到时，核对 dpkg-buildflags 与维护层 APPEND/STRIP 的关系。debian/control 声明的最低版本不等于日志中的安装版本；当前宿主工具或同名发行版的新版本也不能替代目标版本的证据。",
+    "调查补丁先看 debian/patches/series 与实际调用链。未列入 series 的旧补丁仅是线索；没有其他调用证据时降低优先级，不反复阅读来代替追踪生效配置。",
+    "每次读取先明确一个尚未解决的问题和预期取得的证据。同版本同范围已有答案时复用；连续两次读取没有补充当前因果链，先列出已确认事实、一个剩余证据缺口，再改查来源或停止该分支。不要为结束停滞而强行修改。",
+    "收敛条件是失败命令→非法输入→实际来源→最小修改入口均有证据。来源或合法替代形式仍不明时登记 unresolved；缺少构建能力不允许把推测写成已验证事实。",
+    "公开维护接口：在 debian/rules 中，DEB_<FLAGS>_MAINT_STRIP 提供空格分隔的待删除选项，DEB_<FLAGS>_MAINT_APPEND 追加选项。<FLAGS> 按失败命令选择 CFLAGS、CXXFLAGS 等；维护层变量会影响 dpkg-buildflags 返回值。"
+  ],
+  "repair_options": [
+    {"when": "编译器探针因打包策略注入的非法选项失败，目标编译器的合法表达和原功能意图已明确。", "action": "在 debian/rules 的导出变量区域，对相应目标使用 DEB_<FLAGS>_MAINT_STRIP 删除日志中的非法选项，再用 DEB_<FLAGS>_MAINT_APPEND 追加合法表达。合并已有 STRIP/APPEND 内容，保留 noopt 等既有分支；调整发生在 dh_auto_configure 读取 flags 之前。此机制可修复供应商输出，不要求修改系统供应商模块或猜测新的 hardening 功能名。"},
+    {"when": "上述调整仅适用于部分目标架构。", "action": "沿用或取得 dpkg 的 DEB_HOST_ARCH 等目标信息，在相应架构条件下设置维护变量；Debian amd64 与常见工具的 x86_64 是不同命名。从当前规则确定已有导出与赋值位置，保留其他目标分支。"},
+    {"when": "项目自己在后续规则中硬编码了非法参数。", "action": "修改实际产生参数的 Makefile.am、配置宏或维护变量，并追踪其后续追加顺序；上层 STRIP 不会删除项目之后重新硬编码加入的选项。"}
+  ],
+  "avoid": ["不把知识当作当前案例证据；不凭发行版名称推断所有工具版本。", "不无目的翻完整日志或反复读取不生效补丁；不关闭测试、全局清空加固或修改系统供应商模块。"],
+  "checks": ["修改前把实际诊断字面量与拟删除或替换的对象逐字对照；复杂展开留为待核对。", "修改后逐条说明覆盖范围；赋值语法检查不证明最终 flags、configure 或完整构建成功。"],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {"kind": "curated_general_pattern", "scope": "通用调查方法与公开 dpkg-buildflags 维护接口：https://manpages.debian.org/bookworm/dpkg-dev/dpkg-buildflags.1.en.html#ENVIRONMENT 。采用已有 when/action 格式表达条件和方法，无案例身份、完整案例补丁或隐藏答案。"}
+}

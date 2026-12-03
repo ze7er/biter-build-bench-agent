@@ -1,0 +1,51 @@
+{
+  "id": "zydis_versioned_decoder_formatter_api",
+  "title": "Zydis 3.2.1 与 4.0.0 的解码和格式化接口差异",
+  "category": "interface_compatibility",
+  "triggers": [
+    "ZydisDecoderDecodeFull",
+    "ZydisDecoderDecodeBuffer",
+    "ZydisDecoderDecodeOperands",
+    "ZydisFormatterFormatInstruction",
+    "ZYDIS_STACK_WIDTH_64",
+    "ZYDIS_ADDRESS_WIDTH_64",
+    "operand_count_visible"
+  ],
+  "tags": [
+    "Zydis",
+    "decoder",
+    "formatter"
+  ],
+  "hypotheses": [
+    "系统依赖与捆绑版本选择不同，可能让源码中的整组调用不再匹配。"
+  ],
+  "investigation": [
+    "确认真正选中的头文件和库版本，不能把仓库中的捆绑头文件当作实际系统依赖。",
+    "3.2.1 的初始化使用 ZYDIS_ADDRESS_WIDTH_64；DecodeBuffer 接收 decoder、buffer、length、instruction，操作数保存在指令结构中；公开 Decoder.h 没有 DecodeOperands。",
+    "3.2.1 的 ZydisFormatterFormatInstruction 只有五个参数：formatter、instruction、buffer、length、runtime_address；六参数、带 user_data 的另一个入口叫 FormatInstructionEx。",
+    "4.0.0 的 DecodeFull 使用独立 operands 数组；FormatInstruction 接收 formatter、instruction、operands、operand_count、buffer、length、runtime_address、user_data，共八个参数。",
+    "检查所有初始化、解码循环、操作数读取、格式化调用及结果推进；不要混拼五、六、八参数签名。",
+    "带 C 类型转换的版本宏不能直接放进 #if；任何版本分支必须经过预处理验证，不能猜测编码或移位。"
+  ],
+  "repair_options": [
+    {
+      "when": "实际依赖确认是某个已核对版本，源码接口与之不匹配。",
+      "action": "按该版本完整声明适配调用链，保留反汇编结果、地址计算与终止行为；需要兼容其他版本时另行核对。"
+    }
+  ],
+  "avoid": [
+    "不要只换一个函数名或宽度常量。",
+    "不要保留旧版本不存在的独立操作数解码，或给五参数函数附加 user_data。",
+    "不要将这里两个版本的事实推广为所有版本的规则。"
+  ],
+  "checks": [
+    "逐个数实参并对照实际声明，检查所有调用点。",
+    "先验证相关源文件，再验证目标包构建与既有行为；无法运行的检查明确记录。"
+  ],
+  "schema_version": "1.0",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "公开接口与编译工具文档整理的通用调查方法；不含案例标识、源码补丁或成功承诺。"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": "0.1",
+  "model": {
+    "base_url": "https://api.deepseek.com",
+    "name": "deepseek-v4-flash",
+    "temperature": 0.0,
+    "top_p": 0.95,
+    "max_tokens": 8192,
+    "timeout_seconds": 90,
+    "thinking": "disabled"
+  }
+}

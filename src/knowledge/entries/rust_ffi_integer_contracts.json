@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "id": "rust_ffi_integer_contracts",
+  "title": "Rust FFI：C char、固定宽度整数与生成绑定的完整适配",
+  "category": "interface_compatibility",
+  "triggers": [
+    "error[E0308]",
+    "error[E0600]",
+    "cannot apply unary operator",
+    "expected `*const u8`",
+    "expected `*mut u8`"
+  ],
+  "tags": [
+    "c_char",
+    "c_schar",
+    "extern \"C\"",
+    "bindgen",
+    "mismatched types",
+    "unsigned values"
+  ],
+  "hypotheses": [
+    "C plain char 的符号性由目标 ABI 决定；Rust c_char 不是永远 i8。旧生成绑定可能把整数常量错误推断为 char。"
+  ],
+  "investigation": [
+    "带长度的二进制 buffer 也可能在 C 声明中使用 char*，并不只有 NUL 结尾字符串才用 c_char。依据原始 E0308 双边类型核对 mutable 输出缓冲区、source/target 缓冲区和回调；Rust Vec<u8>/[u8] 保持字节语义，在 C 边界按真实 char* 类型转换，不能把所有 buffer 的 i8 cast 当成必须保留的 signed8 数据。",
+    "从报错双边的真实 C 声明、生成绑定和调用核对参数语义。C 字符串用 c_char，int8_t/signed char 用 i8/c_schar；不能按报错目标的 u8 一律改变所有 signed 字段。",
+    "追踪 const/mut、指针层数、输出指针、回调类型、泛型容器和字符串转换返回类型，保持所有边界一致；必要转换只发生在有相同字节表示依据的边界，保留所有权与生命周期。",
+    "负整数常量须按原始 C 宏或 typedef 的位宽/符号语义分组：负哨兵、显式 signed8、宽无符号最大值不能合并为 c_schar。宽无符号 -1 宏的值应对应匹配宽度的最大值。",
+    "检查 lib.rs 和 mod/include! 的实际编译集合：目录名含其他 CPU 不代表被 cfg 排除。扫描全部重复生成模块及生成模板，记录仍未核实的定义。可启用 source_interfaces 分页统计 i8、c_char、回调和符号的引用；literal 计数不推导 ABI。"
+  ],
+  "repair_options": [
+    {
+      "when": "已证明目标接口是 plain C char，而手写绑定/调用硬编码 i8。",
+      "action": "使用该工具链提供的 c_char 类型贯穿相关声明、回调、容器和输出参数；保留真正的有符号 8 位数据。"
+    },
+    {
+      "when": "生成器把整数宏错误定型为 c_char，原始语义已确定。",
+      "action": "按真实位宽和符号性修正该组常量及其维护/生成来源，分页核对所有编译模块中的同因残留。"
+    }
+  ],
+  "avoid": [
+    "不使用全仓 i8→u8 或 c_char→c_schar 无差别替换；不能删除非本机名称模块、屏蔽 E0600 或将负数随意取绝对值。",
+    "不能用宽 unsigned 最大值改成 signed8 的 -1 来仅仅消除报错。"
+  ],
+  "checks": [
+    "同因各组都核对完，实际修改及 Quilt 维护一致；replace_text_group 的 expected_count 不能代替语义分组。",
+    "没有目标编译只提交未验证候选；不能以少量错误消失声称整个 FFI 已修复。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Public language/compiler/API mechanisms; conditions require current source and log evidence. No Case identity, fixed patch, or target-build claim."
+  }
+}

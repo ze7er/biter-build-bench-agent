@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "id": "build_generator_concurrency",
+  "title": "构建期生成器的生产者依赖与并发执行",
+  "category": "generation",
+  "triggers": [
+    "Text file busy",
+    "ETXTBSY",
+    "Error 126",
+    "recursive make"
+  ],
+  "tags": [
+    "generation"
+  ],
+  "hypotheses": [
+    "生成工具可能在执行时被并发重链接，也可能存在其他写入者。",
+    "本条为未经本轮实验的通用调查建议，命中不是当前根因证明。"
+  ],
+  "investigation": [
+    "定位实际执行文件及所有生成/重链接规则。",
+    "沿消费者的依赖图和递归make入口核对重复构建与进程时序。",
+    "区分文件不可执行、格式错误、正在写入及先前编译失败。"
+  ],
+  "repair_options": [
+    {
+      "when": "时序证据或依赖图证明执行和写入同一个生成工具竞争。",
+      "action": "在维护构建入口建立正确生产者依赖和单一写入边界，再验证并行生成。"
+    }
+  ],
+  "avoid": [
+    "不靠sleep或吞掉退出码掩盖竞争；不未经证据全局禁用并行。"
+  ],
+  "checks": [
+    "干净并行构建稳定；生成器完成后所有消费者再执行且输出真实。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "从开发调查报告抽象的通用条件与检查；未提供本轮修复效果证明。案例身份、验证分数、报告路径及固定补丁不进入运行时知识。"
+  }
+}

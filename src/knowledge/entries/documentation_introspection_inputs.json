@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "id": "documentation_introspection_inputs",
+  "title": "Sphinx 扩展的输入契约与生成代码",
+  "category": "documentation",
+  "triggers": [
+    "Exception occurred:",
+    "config-inited",
+    "Extension error (",
+    "The full traceback has been saved in",
+    "in docstring",
+    "apidoc.py"
+  ],
+  "tags": [
+    "documentation"
+  ],
+  "hypotheses": [
+    "If a Python documentation generator splits __doc__ into a declaration and a description, a one-line prose string invalidates BOTH assumptions. Fixing only the newline index can expose a nameless def in the generated module. Inspect the declaration producer and description producer together. Sphinx extension configuration parsing is a separate mechanism for traces in initialization hooks."
+  ],
+  "investigation": [
+    "Trace the parser argument to its lookup. external_projects_remote_mapping controls project links. For an environment-backed theme version map, a Sphinx conf.py that already computes the real project version can set the process environment before extension setup. Reuse an existing value if this avoids a second version parser. Verify the actual flavor key and a nonempty version; a parser accepting a colon alone proves neither.",
+    "Read the innermost traceback and caller. For installed modules, query the locked package archive index and read bounded source lines for both input acquisition and the parser. Evaluate missing, empty and well-formed inputs. Distinguish project/package version flags, mappings keyed by theme flavor, network fallbacks and actual event hooks.",
+    "Before changing a shared extractor, read every caller. A callable emitter may prepend def, while a descriptor emitter splits the same helper's return at a colon. Preserve the existing extraction for well-formed headers. Put exceptional handling where the failing input actually occurs."
+  ],
+  "repair_options": [
+    {
+      "when": "A hook expects a structured offline mapping and receives a missing value coerced to text.",
+      "action": "In python3-rocm-docs 1.31.1-3, projects.py:418 and theme.py:67 read os.getenv('rocm_data_versions'). projects.py:422 passes the string to theme._parse_version and looks up the flavor. The parser splits lines at a colon; a missing variable becomes the literal None and supplies no second field. A conf.py module variable or dict cannot change os.getenv. Set a process-environment string with the selected site key and a genuine version before Sphinx starts, or before all callbacks execute. Retain offline operation."
+    },
+    {
+      "when": "First-line prose or missing docs are interpreted as a signature.",
+      "action": "Preserve an existing named, typed declaration first. Retain its classmethod or staticmethod decorator and implicit receiver exactly once. A getset descriptor uses Owner.member: type and supplies a property annotation. Only a callable lacking a usable declaration needs a fallback built from its actual member name and inspect.signature. Trace all three branches and a one-line prose description before submitting; a parseable generic *args, **kwargs or Any can silently lose documented API."
+    }
+  ],
+  "avoid": [
+    "For a native method descriptor with only prose, inspect.signature on the unbound descriptor already includes its receiver and positional-only slash. Preserve the parameter kinds and their ordering when attaching the real method name. Turning the first positional-only argument into a positional-or-keyword argument while leaving later positional-only parameters raises ValueError. For a getset, read its typed declaration before sending anything through a callable fallback."
+  ],
+  "checks": [
+    "A descriptor's __objclass__ identifies the class defining the descriptor. It is not the property's value type. Follow the raw Owner.member: type line to the property emitter before any callable normalization and compare the resulting getter with the shipped .pyi. A typed named method, a one-line prose-only wrapper and a descriptor with a documented scalar type exercise different branches. Audit all three before submission; an owner-name or Any fallback can silently replace the scalar type.",
+    "Trace these representative headers by hand in the actual code. Device.open(cls, mode: int) -> bool ends in a return annotation, not a closing parenthesis. Device.size: int contains no parentheses; passing it through inspect.signature loses the colon the property caller consumes. A one-line description on str.__add__ has no declaration; its real name and inspect.signature provide one. Record the literal final def for each including receiver, annotation and separators.",
+    "Distinguish Make's $(shell ...) from its escaped $$(...) which reaches the shell as command substitution. Apply any field extractor to the literal release declaration and show its output: set(LIB_VERSION \"2.3.1\") has two whitespace fields, so the third is empty. Account for shell quoting and trailing delimiters."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General tool and data-format mechanisms. Verify the conditions using the current source, actual diagnostic and locked dependency interfaces."
+  }
+}

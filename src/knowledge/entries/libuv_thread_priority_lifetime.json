@@ -1,0 +1,46 @@
+{
+  "id": "libuv_thread_priority_lifetime",
+  "title": "libuv 线程优先级测试的句柄生命周期",
+  "category": "tests",
+  "triggers": [
+    "default priority",
+    "uv_thread_setpriority",
+    "thread:setpriority"
+  ],
+  "tags": [
+    "libuv",
+    "thread_self",
+    "lifetime"
+  ],
+  "hypotheses": [
+    "优先级操作期间需要有效的线程句柄。短生命周期子线程可能在父线程完成检查之前退出，具体后果依平台实现而异。"
+  ],
+  "investigation": [
+    "libuv自1.48.0提供的uv_thread_getpriority(uv_thread_t tid, int *priority)与uv_thread_setpriority(uv_thread_t tid, int priority)第一参数都是线程ID的值；uv_thread_join取指针，不能类推它的参数传法。已声明为uv_thread_t的成员不能再取地址传给优先级API。官方契约同时明确，在线程结束后调用优先级API属于未定义行为。",
+    "按建立线程、读取优先级、修改优先级、再次读取、线程退出及 join 的次序检查测试。打印默认优先级之后崩溃时，join 之后清零的写法无法修复先前的失败。",
+    "可在同一存活的工作线程内部取得 thread_self，并完成原有的 getter、setter 与结果断言，父线程保留 join 等待。线程 VM 的模块和局部变量需按项目已有线程测试的方式获取。",
+    "公开的指定线程 API 应继续使用传入对象的句柄。把所有对象的操作都强制转到调用线程会改变 API。",
+    "若选择IPC同步，先核对当前Lua绑定的真实导出表和返回值。luv的uv.pipe返回一个包含read和write整数文件描述符的table，不是两个句柄返回值；数字fd不能直接调用流句柄的close方法。",
+    "luv没有通用uv.read函数。文件描述符的同步读取/关闭与流句柄的read_start/close是不同接口，参数、阻塞方式和事件循环要求必须来自本地docs.md及src/luv.c的当前导出表。不要为同步需求猜测接口名。"
+  ],
+  "repair_options": [
+    {
+      "when": "测试对尚未同步其生命周期的线程对象进行优先级读写。",
+      "action": "用项目既有的活线程测试模式保证原检查覆盖完整生命周期，保留工作线程及其父线程 join。"
+    }
+  ],
+  "avoid": [
+    "不要根据join使用&handle就把优先级调用也改成&handle；优先核对该API自身的公开原型。形似的相邻接口可以有不同参数契约。",
+    "仅修改 join 后等效的清零操作，或修改不参与优先级调用的引用计数，不能解释更早的崩溃。"
+  ],
+  "checks": [
+    "核对默认和修改后的优先级值、原成功和错误断言，以及 worker 结束后 join 的执行。",
+    "同步代码自身必须能够运行：核对pipe返回值拆分、跨线程参数类型、读取函数、关闭接口和先后次序；如果原检查可以全部留在存活worker内，避免增加不必要的IPC协议。"
+  ],
+  "schema_version": "1.0",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "基于公开接口契约与当前源码调查归纳的适用条件，运行时仍需逐项核对源码和诊断。 libuv 1.x公开接口（优先级API自1.48.0起）：https://docs.libuv.org/en/v1.x/threading.html 。不包含案例身份或参考修复。"
+  }
+}

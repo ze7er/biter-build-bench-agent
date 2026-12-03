@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "id": "syscall_trace_assertions",
+  "title": "Tracing an OS operation across runtime implementations",
+  "category": "tests",
+  "triggers": [
+    "execve(",
+    "assert_syscall",
+    "syscall trace",
+    "strace output"
+  ],
+  "tags": [
+    "system call trace"
+  ],
+  "hypotheses": [
+    "A failing trace assertion may select a syscall spelling from an architecture constant while the actual runtime selects among equivalent interfaces."
+  ],
+  "investigation": [
+    "Read the named failing test and its operation, operands and expected outcome. In a truncated byte-string trace search the full original log with search_log for distinctive path arguments and candidate syscall names, moving past command echoes to the actual call."
+  ],
+  "repair_options": [
+    {
+      "when": "The trace records a valid equivalent form and the test rejects it.",
+      "action": "Author a narrow matcher for each observed or already supported form in the failing assertion. Preserve each form’s argument order, flags, termination and existing error checks. Leave independently passing sibling tests alone."
+    }
+  ],
+  "avoid": [
+    "An earlier tracer startup error can mask every operation. Never accept an arbitrary line merely because it mentions the paths."
+  ],
+  "checks": [
+    "Construct a full trace line for each previously accepted form as well as the newly observed alternative. Include the text following its closing parenthesis (return value and optional error details) and apply the actual matcher's flags. Preserve the accepted legacy expression with its original boundaries. Verify swapped operands, a different syscall and wrong required flags still fail."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General diagnostic guidance; verify applicability against the current log and source."
+  }
+}

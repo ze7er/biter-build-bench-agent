@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "id": "prebuilt_archive_metadata",
+  "title": "预编译静态依赖的格式兼容性与共享库选择",
+  "category": "linking",
+  "triggers": ["unexpected SFrame format version", ".sframe", "/usr/lib/", "--with-lapack", "--with-blas"],
+  "tags": ["archive", "static", "shared", "LAPACK_LIBS", "BLAS_LIBS", "metadata"],
+  "hypotheses": [
+    "硬编码外部 .a 会把依赖内部对象、PIC 约束和工具链元数据带入当前链接。依赖探测失败需要检查完整库链，而不只是末尾的语言运行库。",
+    "格式诊断点名归档成员的 .sframe 时，数学函数可以真实存在；失败可能来自旧元数据与当前链接器的合并兼容性，而非缺少符号。知识不证明当前输入一定存在此错误。"
+  ],
+  "investigation": [
+    "对库探测先追踪完整的 LIBS、显式 .a、-Bstatic、运行库及实际生产者。区分项目自身产物和 /usr/lib 下的外部依赖，核对包内实际共享库、导出符号与 ABI/实现变体。",
+    "检查 Debian 打包是否有必须静态链接的明确契约。正常 ${shlibs:Depends} 运行时依赖和开发包可支持动态链接；项目产出自己的 .a 不等于要求把全部第三方库也静态链接。",
+    "同时检查后续普通程序与插件/语言扩展是否复用此库列表。一次探测成功不能保证同一预编译归档适合之后的共享对象链接。不要等每个消费者逐个失败才检查同一依赖形式。",
+    "若存在同一实现/线程变体的 .so 且无静态契约，优先正常共享依赖选择，而非继续强制预编译 .a。目录来自现有 multiarch/provider 配置；必要时在实际构建时检查共享库可用性，不能捏造路径或更换 ABI。",
+    "对实际 SFrame 报错，核对链接器版本、报错归档及 .sframe 类型/版本。GNU ld 的 --discard-sframe 是丢弃该可选栈回溯信息的专门选项，和 --no-ld-generated-unwind-info 不等价；只有当前工具确实支持且功能契约允许时才考虑。"
+  ],
+  "repair_options": [
+    {"when": "打包硬编码外部静态归档，包无必须静态链接的要求，原依赖提供同一 ABI/实现变体的共享库。", "action": "在维护的库参数入口选择共享依赖，例如同一目录的 .so 或可靠的库发现结果；传递到 configure 探测、主程序、插件及导出的构建配置。保留必须的库、顺序、功能和运行时依赖声明，别把自己的项目静态库一并替换。"},
+    {"when": "确实必须保留预编译静态依赖，错误仅在不兼容的可选 SFrame 元数据，目标 ld 支持对应选项且允许不输出这种栈回溯信息。", "action": "对实际受影响的链接路径传递受支持的 --discard-sframe（经编译器驱动时用 -Wl,）；覆盖探测与后续消费者，按工具能力限制，不删除系统归档、代码节或常规异常展开信息。"}
+  ],
+  "avoid": [
+    "不要关闭函数探测、硬填 ac_cv_func 为 yes、跳过插件或测试来隐藏真实链接失败。",
+    "不要修改 /usr/lib 中的系统归档，不按发行版名称猜测链接器选项，不将新 LDFLAGS 加在已经执行的 configure 之后。",
+    "不要把旧日志中未出现的 SFrame 错误声称为已观察事实；共享依赖选择须由当前库配置、实际可用依赖与构建契约支撑。"
+  ],
+  "checks": [
+    "更改最终确实替换了生效的外部 .a 参数；后续赋值没有覆盖它。",
+    "目标 ABI、数学精度、线程实现及必要运行时保持一致，configure 与全部消费者使用一致库选择。",
+    "静态审查与真实链接、整包构建分别记状态；没有执行的构建不能宣称通过。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {"kind": "curated_general_pattern", "scope": "公开链接机制及维护配置的一般条件。GNU ld 选项依据：https://sourceware.org/binutils/docs/ld/Options.html 。不包含案例身份、固定补丁、研究侧输入或成功答案。"}
+}

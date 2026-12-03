@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "id": "reentrant_container_iteration",
+  "title": "回调与清理期间的容器迭代",
+  "category": "tests",
+  "triggers": [
+    "g_hash_table_iter_next",
+    "GLib-CRITICAL",
+    "ri->version == ri->hash_table->version"
+  ],
+  "tags": [
+    "dispose",
+    "hash table",
+    "iterator"
+  ],
+  "hypotheses": [
+    "容器版本断言表示迭代期间发生不允许的集合修改；清理回调、信号重入或跨线程访问均可能改变集合，需定位真实调用链。"
+  ],
+  "investigation": [
+    "沿原生栈定位实际表和修改点，核对 dispose/finalize 及回调。退出测试名称和相似循环不能确定具体表。",
+    "调用 remove_child、unref、信号或虚函数可间接修改正在迭代的集合，检查回调是否删除当前项或其他项。",
+    "GLib 允许用对应迭代器的 remove/steal 维护迭代状态；销毁通知仍可能重入。快照只稳定枚举顺序，元素生命周期还需引用或所有权保证。",
+    "公开缺陷因后续版本不再复现而关闭，可能没有确定修复提交。按当前源码核对已有修复与失败路径，保留缺失原生栈这一证据边界。"
+  ],
+  "repair_options": [
+    {
+      "when": "当前原生栈及源码证明回调或清理破坏了实际集合的迭代契约。",
+      "action": "按真实所有权选择持有引用的稳定快照、迭代器安全删除或先分离集合后清理，安排回调顺序并核对重入删除与重复清理。"
+    }
+  ],
+  "avoid": [
+    "不屏蔽 fatal critical 或跳过退出测试；不将所有哈希表断言套用到同一函数；不把缺陷关闭状态当成可移植补丁。"
+  ],
+  "checks": [
+    "保留原失败输入与严格检查；正常删除、多对象退出、空集合和重复清理满足原契约；验证目标分支确实执行。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "从公开上游接口、发行版修复记录和源码调查抽象的方法。公开修复的适用条件需与当前版本、输入和可修改范围核对；未获得当前案例修复效果证明。"
+  }
+}

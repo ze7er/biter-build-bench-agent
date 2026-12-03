@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "id": "toolchain_internal_failure",
+  "title": "编译器或链接器内部异常的触发输入",
+  "category": "toolchain",
+  "triggers": [
+    "internal compiler error",
+    "assertion fail ../../bfd",
+    "lfstack.push",
+    "invalid packing",
+    "lto-wrapper: fatal error"
+  ],
+  "tags": [
+    "toolchain"
+  ],
+  "hypotheses": [
+    "工具链内部异常可能由输入、优化、版本或执行环境组合触发，不能单凭异常裁定责任。",
+    "本条为未经本轮实验的通用调查建议，命中不是当前根因证明。"
+  ],
+  "investigation": [
+    "保留首个内部异常、实际版本和完整命令，不追后续缺产物连带错误。",
+    "最小化对象/源文件和选项组合，对照能与不能触发的输入。",
+    "Go等构建工具运行时崩溃另查实际进程和地址信息，业务测试补丁不能解释提前崩溃。"
+  ],
+  "repair_options": [
+    {
+      "when": "已有最小对照证明某局部配置与异常因果关联，替代配置语义仍完整。",
+      "action": "采用有依据的局部配置或兼容实现，保留功能、测试和工具链约束；无证据则报告未验证。"
+    }
+  ],
+  "avoid": [
+    "不一律升级工具链、关闭所有优化或改评测镜像。"
+  ],
+  "checks": [
+    "原触发输入及完整目标构建分别验证，不把局部绕过当全链路成功。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "从开发调查报告抽象的通用条件与检查；未提供本轮修复效果证明。案例身份、验证分数、报告路径及固定补丁不进入运行时知识。"
+  }
+}

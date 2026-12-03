@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "id": "aggregate_copy_extent",
+  "title": "Extension event and enclosing union copy size",
+  "category": "source_interface",
+  "triggers": [
+    "partly outside array bounds",
+    "Werror=array-bounds"
+  ],
+  "tags": [
+    "compile",
+    "interface"
+  ],
+  "hypotheses": [
+    "Casting a pointer to a shorter extension structure to a pointer to the whole union overreads its object when copied."
+  ],
+  "investigation": [
+    "Inspect the allocating caller and the full-size queue/assignment in the callee, plus real union member names from headers."
+  ],
+  "repair_options": [
+    {
+      "when": "When the observed target sources and active consumer match.",
+      "action": "Allocate the full union value with zero initialization. Fill the original correctly typed event payload, then copy its representation into the full-sized value using sizeof(payload) and pass the full union by its own address. Check the destination capacity and add the correct declaration for the byte copy. Preserve event fields, layout and dispatch."
+    }
+  ],
+  "avoid": [
+    "Suppressing diagnostics or bypassing the original feature or test."
+  ],
+  "checks": [
+    "Keep warning flags and tests active. Avoid unrelated union members, aliasing a standalone short allocation, or discarding the event."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Compiler and dependency interface migration."
+  }
+}

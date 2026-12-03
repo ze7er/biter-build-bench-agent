@@ -1,0 +1,52 @@
+{
+  "id": "ocaml_private_archive_rebuild",
+  "title": "OCaml 私有归档重建：两种模式、元数据和测试生命周期",
+  "triggers": [
+    "not a compilation unit description",
+    "inconsistent assumptions over interface"
+  ],
+  "tags": [
+    "OCaml",
+    ".cmxa",
+    ".cma",
+    "OCAMLPATH",
+    "inline_tests"
+  ],
+  "hypotheses": [
+    "native 和 bytecode 可同时格式不兼容；归档、对象、接口与本机静态库的生产步骤不同。"
+  ],
+  "investigation": [
+    "读取真实 .ml/.mli、META 和 dune-package；确认依赖、包装名、C 头文件和原实现。不得假造空实现，实际生成的空别名模块可以原样重建。",
+    "ocamlopt -c source.ml 生成 .cmx/.o/.cmi，不会生成 .cmo；bytecode 归档所需的 .cmo 必须由 ocamlc -c 生成。分别核对 -a 的每个输入文件。",
+    "ocamlopt -a 生成 .cmxa 和配套 .a；这些真实本机对象不能因库主要提供头文件就从元数据中随意删除。共享插件也应由真实对象生成。",
+    "私有目录优先设置 OCAMLPATH 仍不够：复制的 dune-package/META 中绝对 sections、directory 等路径可能继续指向系统旧库。重写为私有路径或使用工具支持的正确本地元数据。",
+    "跟踪 dh_auto_build→dh_auto_test→dh_auto_install；execute_after_dh_auto_build 清理会在测试前删除库。将私有产物保留至完整消费结束，并在 clean 阶段清理。",
+    "查询原依赖目录应检查成功并避免本次导出的私有路径自我遮蔽；缺失或空查询结果必须明确失败，不能把空路径当系统根复制。",
+    "Debhelper 的 execute_before_dh_auto_test/build 是附加钩子；钩子里手动运行 dh_auto_test/build 后，dh 仍会再运行默认步骤。只给那次手动调用设置 OCAMLPATH 不能改变默认步骤。需要在 debian/rules 导出路径给整个序列，或用真正的 override_dh_auto_* 保留完整原命令并替代默认调用。",
+    "以原日志的实际失败阶段为核对起点。若错误在 dh_auto_test 的链接中，build 阶段能看到新库并不足够；默认 test 和后续必需消费者都要继承正确搜索路径。"
+  ],
+  "repair_options": [
+    {
+      "when": "真实源码与所需依赖已确认，格式不一致定位到可重建库。",
+      "action": "用目标 ocamlc/ocamlopt 编译真实源码和接口，按实际需求重建 .cma/.cmxa/.a/插件；保留头文件与有效元数据，将所有原消费者指向私有产物并维持到测试与安装之后。"
+    },
+    {
+      "when": "另一模式的归档和完整接口已有兼容证据。",
+      "action": "Dune inline_tests 的 (modes byte) 可只调整运行器，保留所有测试；没有通用 dune runtest --mode byte 开关。"
+    }
+  ],
+  "avoid": [
+    "不以改 magic、删 inline_tests、跳测试、空库或删除必需依赖绕过身份错误。",
+    "不把 .cmxa 的编译命令当作 .cmo 的生产者，不在原失败阶段之前删除私有前缀。"
+  ],
+  "checks": [
+    "用实际命令依次核对每个归档输入、输出及后续消费者，读回真实元数据，检查清理位置。"
+  ],
+  "schema_version": "1.0",
+  "category": "source-interface",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General compiler artifact reconstruction and consumer contracts; no case IDs or case patch payloads."
+  }
+}

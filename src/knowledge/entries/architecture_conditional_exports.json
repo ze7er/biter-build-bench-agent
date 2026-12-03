@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "id": "architecture_conditional_exports",
+  "title": "架构条件定义与 Debian 符号清单的匹配",
+  "category": "symbols",
+  "triggers": ["dpkg-gensymbols", "#MISSING:", "symbols file"],
+  "tags": ["architecture", "SIMD", "exports", "arch=", "符号"],
+  "hypotheses": ["已成功生成共享库，但清单仍要求只在另一架构定义的内部加速函数或向量常量；这与通用公共接口意外丢失是不同原因。"],
+  "investigation": [
+    "把日志全部缺失项映射到源码定义及包构建选择。检查包围定义的预处理条件、SIMD宽度和指针宽度，不只看名称或声明。",
+    "分别记录每个符号实际支持的架构集合；架构名须采用 Debian 清单接受的名字。同因函数和数据常量一起核对，不能只处理缺失函数。",
+    "若目标已通过编译和链接且按设计使用通用实现，不要额外修改禁用宏来恢复本不应在目标存在的专用导出。先核对原始缺失清单是否才是矛盾所在。"
+  ],
+  "repair_options": [{"when": "源码和构建条件证明某组符号仅在特定架构提供，通用接口仍完整可用。", "action": "在所属 symbols 文件给准确条目增加合法 (arch=...) 或 (arch-bits=...) 条件，保留原版本和其他必需导出。在所有支持架构继续要求这些符号，不把它们全局 optional。"}],
+  "avoid": ["不凭 SSE/AVX 名称推测支持集合；32位和64位条件需逐层核对。", "不为了清单通过创造无功能实现、删除所有缺失项或关闭整个符号检查。"],
+  "checks": ["所有同因缺失函数和变量均有准确架构条件；条件之外的公共 API 检查保持。", "如果修复只改了预处理宏而未改变现有目标分支，也未修清单矛盾，不能认定覆盖了原始失败。"],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {"kind": "curated_general_pattern", "scope": "根据源码条件定义与 Debian symbols 架构标签契约归纳，不含案例名称、固定符号或历史补丁。"}
+}

@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "id": "terminal_line_wrap_progress",
+  "title": "非终端帮助输出的宽度检查与换行循环进度",
+  "category": "documentation",
+  "triggers": [
+    "TIOCGWINSZ",
+    "PrintHelp",
+    "MaxLineWidth",
+    "help2man"
+  ],
+  "tags": [
+    "terminal",
+    "Pascal",
+    "help",
+    "progress"
+  ],
+  "hypotheses": [
+    "帮助输出在构建管道中可能没有控制终端；未经检查的窗口宽度为零、无效或小于缩进时，换行循环可能无法消费任何输入。"
+  ],
+  "investigation": [
+    "从实际帮助调用沿终端ioctl、返回状态、winsize字段、宽度变量和换行函数逐段追踪。已有正的默认值若被未经检查的ws_col覆盖，不再构成回退。",
+    "给每层循环写出单次进度条件：若删除文本只在J>0的内层执行，J由宽度减缩进决定，则非正值会使repeat-until保持原文本不变。不要把尚未到达的fatal处理当作该路径根因。",
+    "确认动态帮助是否仍是当前打包命令。若正式手册已随源包维护，核对实际安装清单和源文件，再评估避免覆盖正式手册的生成步骤。"
+  ],
+  "repair_options": [
+    {
+      "when": "当前源码确有未经检查的终端宽度流入文本换行循环。",
+      "action": "仅在ioctl成功且宽度满足实际换行需求时采用查询值，否则保留正的默认宽度；在减去缩进后也保持正的消费步长，使每轮至少消费一个字符。保留帮助内容和真实错误状态。"
+    }
+  ],
+  "avoid": [
+    "不凭超时猜测Halt、析构或线程死锁；先排除源码中能直接构造的无进度循环。",
+    "不伪造帮助文本，不丢弃正式手册，也不只改版本输出来绕过仍在运行的帮助路径。"
+  ],
+  "checks": [
+    "检查零宽、窄终端、普通终端以及没有终端的管道；静态确认每次迭代都消费非空输入。",
+    "新增Pascal常量位于uses之后的声明区；引用的RTL符号需由实际使用单元提供。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Unix终端窗口查询返回状态、Pascal字符串消费循环和构建管道的通用契约；只基于当前日志及源码识别，不含案例身份或预制修复。"
+  }
+}

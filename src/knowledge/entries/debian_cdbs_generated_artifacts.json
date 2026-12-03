@@ -1,0 +1,47 @@
+{
+  "id": "debian_cdbs_generated_artifacts",
+  "title": "CDBS 活动二进制包阶段与生成物依赖",
+  "category": "packaging",
+  "triggers": [
+    "dh_installman",
+    "binary-install/",
+    "CDBS generated artifact",
+    "build-ghc-stamp"
+  ],
+  "tags": [
+    "debian",
+    "cdbs",
+    "packaging",
+    "dependency-order",
+    "documentation"
+  ],
+  "hypotheses": [
+    "缺失安装文件可能已有生成规则，但规则没有接入当前实际执行的二进制包阶段。"
+  ],
+  "investigation": [
+    "先从原始日志确认 debian/rules 的实际目标及失败的 binary-install/<包名>，再从 debian/control 区分 Source、Architecture:any 二进制包和 Architecture:all 过渡包；三者名称不能互换。",
+    "binary-arch 只沿架构包的 build/install 链路执行。把手册加入独立过渡包的 build/<包名>，即使依赖了正确的构建戳，该钩子也可能完全不执行。必须能从实际消费包或 common-*-arch 阶段追到生成任务。",
+    "CDBS 多条双冒号规则各自执行。include 之后再添加 binary-install/<包名>:: 手册，不能保证排在已包含的 dh_installman 之前；优先检查较早的 install/<实际二进制包> 或适用的公共构建阶段。",
+    "生成器是本包编译出的可执行文件时，确认生产者构建戳及阶段先后。CDBS buildcore 含 .NOTPARALLEL，不能仅凭 DEB_BUILD_OPTIONS=parallel=N 断言顶层 Make 并行；仍应声明真实依赖以支持直接阶段调用。"
+  ],
+  "repair_options": [
+    {
+      "when": "已确认缺失生成物的规则只挂在当前不执行的包或阶段。",
+      "action": "按当前源码的实际包名，将生成任务接入消费者之前的活动构建或安装阶段，并建立生成器到构建戳的依赖；保留文档、help2man 和安装检查。不要只移动生成规则、改 .PHONY 或向同样不执行的钩子追加前置条件。"
+    }
+  ],
+  "avoid": [
+    "不因 Makefile 中出现生成命令就断言本次会执行。",
+    "不绕过 dh_installman，不预先携带目标包的生成手册或修复补丁。"
+  ],
+  "checks": [
+    "从当前实际 debian/rules 目标到必需生成物存在完整依赖路径。",
+    "真实消费包的安装命令之前，生成器与输出文件均已产生。"
+  ],
+  "schema_version": "1.0",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "公共 CDBS buildcore、Debian 二进制包架构选择和通用生成依赖机制；不包含案例标识、固定包名或答案。"
+  }
+}

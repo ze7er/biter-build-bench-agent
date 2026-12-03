@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "id": "dependency_repository_availability",
+  "title": "构建依赖声明与仓库候选的分层诊断",
+  "category": "dependencies",
+  "triggers": [
+    "nothing provides",
+    "The cache has no package named",
+    "expansion error",
+    "dependency_resolution"
+  ],
+  "tags": [
+    "dependencies"
+  ],
+  "hypotheses": [
+    "依赖未声明、当前仓库没有候选和版本/架构不匹配是不同问题。",
+    "本条为未经本轮实验的通用调查建议，命中不是当前根因证明。"
+  ],
+  "investigation": [
+    "先分清失败在解析、安装还是源码导入阶段。",
+    "对照源码实际使用、Build-Depends、目标架构和可用索引。",
+    "签名或下载型包装包还应核对上游产物版本与校验链。"
+  ],
+  "repair_options": [
+    {
+      "when": "源码确实依赖该工具/模块且声明遗漏；目标受支持仓库提供合法候选。",
+      "action": "补充正确依赖声明；若仓库无候选保留阻断事实并核对可用性，不声称源码修复已验证。"
+    }
+  ],
+  "avoid": [
+    "不通过删除必要依赖、伪造模块或取消签名校验回避失败。"
+  ],
+  "checks": [
+    "解析和安装成功后，原源码导入/使用与产物验证仍执行。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "从开发调查报告抽象的通用条件与检查；未提供本轮修复效果证明。案例身份、验证分数、报告路径及固定补丁不进入运行时知识。"
+  }
+}

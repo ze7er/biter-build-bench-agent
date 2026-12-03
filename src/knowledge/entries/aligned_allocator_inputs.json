@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "id": "aligned_allocator_inputs",
+  "title": "对齐分配器的小额申请失败",
+  "category": "runtime",
+  "triggers": [
+    "alloc_type_memalign",
+    "failed to allocate",
+    "posix_memalign"
+  ],
+  "tags": [
+    "alignment",
+    "cacheline",
+    "sysconf",
+    "allocation"
+  ],
+  "hypotheses": [
+    "小额与大额分配在同一路径同时失败时，应分别核对申请大小与对齐参数。",
+    "格式与目标类型不匹配和探针失败后仍返回零，是两种独立问题。改正fscanf格式不能自动覆盖文件不存在、读取失败或无效缓存行值的路径。"
+  ],
+  "investigation": [
+    "若原日志是小额内存申请失败，先沿真实分配器参数检查探针的错误出口。在零初始化变量经if(fp)读取后直接return的结构中，fopen失败仍会返回零；单独修复读取格式不足以证明该错误出口满足对齐约定。",
+    "从实际调用点追踪缓存行探测的所有平台分支；区分探测失败、负值转无符号、零值和真实内存不足。",
+    "将读取格式换成 SCN 或 PRI 宏时，同时核对 inttypes.h 或 cinttypes 的声明可见性。只引入格式宏而没有提供声明会产生新的编译错误。"
+  ],
+  "repair_options": [
+    {
+      "when": "有效目标平台的探测值可以违反分配器前置条件。",
+      "action": "保留正常探测值，拒绝不合法值，并采用满足分配器前置条件的回退值。posix_memalign 要求对齐量是二的幂且为 sizeof(void*) 的倍数。"
+    }
+  ],
+  "avoid": [
+    "未经证据提高测试内存额度或修改无关的索引算法。"
+  ],
+  "checks": [
+    "核查探测成功、失败、无 sysfs 文件和负值 sysconf 的路径，确认每条路径在无符号转换前处理错误。",
+    "除了正常读到值，还要在源码中推演fopen返回NULL、fscanf未赋值、sysconf返回负值的分支，确认最终对齐量始终满足分配器前置条件。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "系统缓存行探测和对齐分配接口。"
+  }
+}

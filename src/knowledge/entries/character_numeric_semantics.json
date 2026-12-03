@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "id": "character_numeric_semantics",
+  "title": "区分字符字节、整数符号与布尔归约",
+  "category": "portability",
+  "triggers": [
+    "Mismatch detected at line",
+    "andover",
+    "missing=BAD",
+    "signed char",
+    "unsigned char"
+  ],
+  "tags": [
+    "UTF-8",
+    "char",
+    "truth",
+    "reduction"
+  ],
+  "hypotheses": [
+    "相同字节在不同目标上的 plain char 提升可能不同；宽数值在转为窄累加器之前必须先完成需要的语义转换。"
+  ],
+  "investigation": [
+    "CFLAGS 只覆盖 C 编译规则，不能自动证明 C++ 文件也获得同一个 plain-char 选项。若维护入口已说明整库需要显式的 signed-char 语义，却只导出 CFLAGS，而相关消费者是 .cc/.cpp，先追踪 CXXFLAGS 及真实 C++ 命令。编码字节正确但引号选择不同时仍可能是高位 char 的负值分支；不要先改测试期待值或字符生成器。",
+    "从断言的输入走到输出展示。若编码字节一致而引用或格式不同，检查读取端 plain char 的负值分支和整数提升；在写入 string 前换一种 cast 往往留下相同字节。若整个代码库有一致的有符号假设，检查目标 C++ 编译器能否显式选择所需的 plain-char 语义，保留原有构建 flags。",
+    "逻辑归约的首项、每组重置、后续项和缺值路径要分别追踪。非零宽值先窄化成 char 可变成零，后续补一次 !!tmp 无法恢复；在写入窄累加器前对原值取逻辑真值。"
+  ],
+  "repair_options": [
+    {
+      "when": "候选只改变写入端，有相同字节反例，或第一项仍在逻辑转换前窄化。",
+      "action": "修正在实际消费者生效的类型或目标配置。对稀疏归约核对单元素组、空组、缺值和多元素组。"
+    }
+  ],
+  "avoid": [
+    "不要将全部文本差异归因于编码或区域设置，也不要用缩小输入范围掩盖类型问题。"
+  ],
+  "checks": [
+    "验证普通 ASCII 与高位字节、零和非零宽值、首轮及重置数据流。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "C/C++ 整数提升与窄化、字符表示和逻辑归约。"
+  }
+}

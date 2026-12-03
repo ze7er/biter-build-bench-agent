@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "id": "documentation_native_producers",
+  "title": "原生程序生成手册和交叉引用",
+  "category": "documentation",
+  "triggers": [
+    "help2man:",
+    "can't get `--help",
+    "IDENTIFIER :",
+    "unrecognized rule",
+    "fatal parse error",
+    ": syntax error"
+  ],
+  "tags": [
+    "documentation"
+  ],
+  "hypotheses": [
+    "Manpage generation executes the real CLI. A build-scoped compiler compatibility option and a structural rewrite are alternative ways to address a single optimizer assumption. Establish one complete correction with the smallest change in behavior; combining the two adds a new memory-management path requiring its own justification."
+  ],
+  "investigation": [
+    "Trace the producer invocation and status to its entry point. Follow initialization before argument handling, including profile/stack/container growth. Read optimizer and aliasing flags in the actual build and the pointer types in growth helpers. A signal during --help does not demonstrate a debug assertion.",
+    "For a parser token dump, read the lexer's built-in type token and identifier fallback. Compare both generator commands to the effective Makefile. A patch applied earlier can be overridden later. Compare the final command and effective scanner.",
+    "Flex selects the longest match and breaks equal-length ties by the earliest applicable rule in the rules section. Apply both regexes to the literal failing spelling, compare match lengths and line order, inspect the return token, then trace the .l prerequisite to the command generating the scanner. A generated artifact from a future build is unnecessary for this static comparison. Keep the pattern and start of its action on the same physical line."
+  ],
+  "repair_options": [
+    {
+      "when": "A type-preserving scanner rule is missing for a token the grammar already accepts as a type.",
+      "action": "Compare the observed token with the nearby built-in type actions in the scanner input used by the failing executable. A lexer pattern must win against the generic identifier, return the grammar's actual type category and keep the original type spelling. Check the build rule regenerates the scanner. Once a Debian quilt series has been applied, editing its historical patch alone does not change the current scanner. Inspect both the effective source diff and the delivered source replay."
+    },
+    {
+      "when": "A generic helper mutates different anonymous struct types through an incompatible lvalue and optimized callers reuse stale state.",
+      "action": "Compare compiler invocations and the CLI's actual help and version exit codes on unchanged source. If toggling strict aliasing alone recovers both, check how this package actually passes additional CFLAGS to configure and recursive make. A build-scoped -fno-strict-aliasing can preserve other distribution flags. An explicit initialization cannot correct stale reads through incompatible lvalues. A source-level alternative must update the original typed objects."
+    }
+  ],
+  "avoid": [
+    "T** cannot in general be dereferenced through void**. Pointer subtraction on a struct pointer counts structures, not bytes. A stack-of-char aggregate typedef is distinct from char itself. Check units at allocation and at every pointer adjustment before choosing a source rewrite. Keep real CLI initialization and checks."
+  ],
+  "checks": [
+    "Separate three states in an already unpacked quilt project: current scanner/recipe, earlier patch files and the already-applied series. A stale metadata-only edit cannot explain a change in the effective command if the effective files hash-identically to release. Where delivery uses dpkg-source --auto-commit followed by re-extraction, a maintained upstream source edit is included automatically. Restore a wholly rejected historical file from its verified released snapshot if necessary. Retrying an unmatched historical hunk does not change its bytes.",
+    "Trace help and version from the released executable into initialization and back to the manual producer. When the runner cannot execute the target locally during repair, use the optimized compile line, actual incompatible pointer access and the effective flag propagation to assess a narrowly scoped candidate. State what the independent build must verify. For a lexer trace the literal token dump into the maintained scanner, the executable used by the documentation recipe and the installed output."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General tool and data-format mechanisms. Verify the conditions using the current source, actual diagnostic and locked dependency interfaces."
+  }
+}

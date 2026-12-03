@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "id": "fixed_array_write_bounds",
+  "title": "让循环写入上界与固定数组容量一致",
+  "category": "compilation",
+  "triggers": ["-Werror=stringop-overflow", "writing 1 byte into a region of size 0", "destination object"],
+  "tags": ["bounds", "array", "loop", "stringop-overflow"],
+  "hypotheses": ["GCC 在写入点未能证明通过可变结构体字段、别名或外部调用传递的上界；也可能确实存在越界。"],
+  "investigation": ["从写入下标回溯数组的元素个数、循环退出条件、合法协议计数、指针推进和回调可能改变的字段。逐一检查同族写入。", "用零、恰好容量、容量以上的输入核对合法集合与长度检查。容量为 N 的数组可写 N 个条目，最大索引为 N−1。把合法条数 N 改成 N−1 会丢数据。"],
+  "repair_options": [{"when":"固定输出数组和元素数可从源文件证明，现有循环上界通过可变字段传入。","action":"让每个写入点使用编译器可见的目的数组元素数约束，例如将原有循环条件与 index < capacity 结合。保留原有超长输入策略，并核对每个字段的解析偏移。"}],
+  "avoid": ["不通过缩小合法域、全局压低优化或关闭越界诊断来代替写入处的证明。"],
+  "checks": ["每个循环的精确界限、最后合法索引以及写完后输入指针位置均有源码依据。"],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {"kind":"curated_general_pattern","scope":"固定容量数据结构、编译器范围证明和输入计数的通用调查。"}
+}

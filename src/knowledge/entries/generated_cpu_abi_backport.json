@@ -1,0 +1,10 @@
+{
+ "schema_version":"1.0","id":"generated_cpu_abi_backport","title":"可移植 CPU 实现回移与跨单元 ABI","category":"portability",
+ "triggers":["verified donor available for unresolved generated backend interfaces"],"tags":["generated CPU ABI","portable backend"],
+ "hypotheses":["链接时缺失的函数可能在上游由宏、真实函数、或只在旧 JIT 中有意义的操作表示；即使名称可链接，两个编译单元中的同名上下文结构也可能有不同布局。"],
+ "investigation":["枚举每个未定义符号、调用方、调用方所含头文件以及生成器输出的真实结构。用批准的固定版本查找声明、宏、实现和调用方式，确认符号对应的是解释器执行、寄存器、调度、保存状态还是 JIT 缓存。","单独核对当前包的内存映射、同步和中断回调、PC/预取、栈和调试器断点。跨版本同名字段的单位、数组长度和回调签名必须从代码确认。"],
+ "repair_options":[{"when":"上游有已验证来源且消费者 ABI 可与当前包适配。","action":"用目标分支隔离所需 CPU 描述、配套生成器、实现或少数函数，保留许可证与提交来源。通过同一份公共接口让所有相关消费者看到正确结构，并为不同签名实现真实适配；保留原生平台的原后端。"}],
+ "avoid":["不以空返回、无效常数、关闭整个系统或只改一个声明来掩盖缺失实现。不可直接在两个不兼容的上下文布局间强转指针。"],
+ "checks":["逐符号核对消费者与真提供者，检查所有受影响的共享声明及跨单元布局，并验证原目标与便携目标两个分支。"],
+ "confidence":"reviewed_guidance_not_verified_repair","provenance":{"kind":"curated_general_pattern","scope":"General generated backend and source backport guidance, without case-specific patch payloads."}
+}

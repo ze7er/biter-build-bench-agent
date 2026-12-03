@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "id": "haskell_shared_symbol_binding",
+  "title": "Haskell 动态对象重定位与链接符号绑定顺序",
+  "category": "linking",
+  "triggers": [
+    ".dyn_o",
+    "requires dynamic R_X86_64_PC32",
+    "_con_info",
+    "-Bsymbolic-functions"
+  ],
+  "tags": [
+    "GHC",
+    "Haskell",
+    "Cabal",
+    "TemplateHaskell",
+    "Haddock",
+    "symbol binding"
+  ],
+  "hypotheses": [
+    "GHC 动态方式对象可以用 PC32 引用同一共享库内的闭包、info 等数据；它依赖 -Bsymbolic 的本地绑定，不等于缺少 PIC。",
+    "后置 -Bsymbolic-functions 会把绑定策略削弱为仅函数绑定。冲突可以来自本包 dpkg LDFLAGS 或依赖注册 ld-options；LTO 与这项冲突是不同机制。"
+  ],
+  "investigation": [
+    "按原失败目标区分主库链接、TH 与 Haddock 的临时链接；.dyn_o 后缀本身不能证明使用 LLVM。不要把仓库附带的编译器源码当成实际系统编译器。",
+    "读取本包维护入口、原始 configure 参数和准确版本的依赖 .conf；追踪 GHC 自带 -Bsymbolic、注册选项及用户 -optl 的最终顺序。",
+    "核对运行时实际 GHC/Cabal 版本的参数组装。GHC 9.10.3 的 initLinkerConfig 将 opt_l 放在 linkerOptionsPost，runLink 使用 pre ++ args ++ post；动态链接的 pkg_link_opts 在 args 中。因此该版本中用户 -optl 可覆盖依赖选项；别把这一顺序无条件推给其他版本。",
+    "GHC 链接顺序只证明收到 opt_l 后的行为，不能证明上层每个消费者真的传入。Cabal 3.12.1.0 的 mkHaddockArgs 在 sharedOpts 中将 ghcOptExtra 换为 hcSharedOptions；配置阶段的普通 ghc-options 可能不会出现在共享方式 Haddock/TH 链接。"
+  ],
+  "repair_options": [
+    {
+      "when": "冲突仅来自本包 dpkg LDFLAGS。",
+      "action": "在真实维护入口导出 DEB_LDFLAGS_MAINT_STRIP，剥离冲突的 -Wl,-Bsymbolic-functions；保留其他硬化参数和 GHC 的正常本地绑定。"
+    },
+    {
+      "when": "冲突来自依赖注册选项，且准确版本已证实用户链接选项最后生效。",
+      "action": "可在正确的 Cabal/GHC 参数层级追加本地数据绑定控制，覆盖普通构建及 TH/Haddock 的实际消费入口；必须核对顺序与覆盖。不要仅因来源是依赖就强制复制数据库。"
+    },
+    {
+      "when": "普通构建已由后置用户链接选项覆盖，但原错误发生在独立 Haddock/TH 阶段，且该 Cabal 分支不保留配置阶段的普通 ghc-options。",
+      "action": "同时从真实文档入口传递 GHC 链接控制。Cabal Setup haddock 支持 --ghc-option/--ghc-options，并通过 haddockProgramArgs 进入最终 --optghc 参数；这与 Setup configure 的参数是两次独立调用。Debian 驱动若读取 DEB_HADDOCK_OPTS，应核对其拆词方式、导出和实际用途；若无法闭合，改用所有消费者选择的完整私有包数据库。"
+    },
+    {
+      "when": "无法在所有消费者中证明后置覆盖有效，但可改私有元数据或真实链接驱动。",
+      "action": "用完整私有包数据库或实际 GHC 链接驱动只过滤已证实的冲突；不修改系统 DB。保留库路径、unit id、依赖与接口，重建 package.cache，并在真实 Cabal 配置 clear 后选择私有 DB。"
+    }
+  ],
+  "avoid": [
+    "不要机械追加 -fPIC、关闭 LTO 或删掉原 LLVM 兼容设置。只有当前源码反例证明后端设置有错时才改它。",
+    "不要仅 strip 本包 flags 就宣称依赖 ld-options 已变，也不要假定更早出现的 -Bsymbolic 会获胜。",
+    "不要删动态库、TH、profiling、文档或测试。"
+  ],
+  "checks": [
+    "维护变量必须进入真实子进程。Cabal Setup configure 接收 --ghc-option/--ghc-options；原样追加 -optl 到 DEB_SETUP_GHC_CONFIGURE_ARGS 属于错误的参数层级。",
+    "Cabal Setup configure 用 --package-db=clear 和 --package-db=路径；GHC 用 -package-db、-clear-package-db、-no-user-package-db；ghc-pkg 用 --package-db。三层语法不同，不能把 GHC 的单横线参数原样追加到 Cabal 配置参数。核对 configure 与 Haddock 各自的覆盖入口。",
+    "私有 DB 必须 recache，保留 ${pkgroot} 对原位置的语义，删除完整选项 token（含引号）而非留下空字符串。查询工具变量必须有实际定义，准备规则必须真正执行。",
+    "在 GHC argv 前注入 DB 仍可被后续 clear/global 参数覆盖。优先从实际 Cabal 配置清除旧栈后选完整私有 DB，或证明真实链接驱动过滤生效。",
+    "比较同一个原失败对象修改前后的选择或绑定。工具/静态审核只给局部依据，外部构建成功必须另行记录。",
+    "保留原后端兼容选项。不能仅因配置日志打印了新 --ghc-options 就认定文档临时链接已修；单独核对 Setup haddock 参数或响应文件中的 GHC 参数及实际包数据库。",
+    "Setup haddock 与 Haddock 可执行文件仍是两层：--optghc 属于后者。不能把裸 --optghc 放入供 Setup 解析的 DEB_HADDOCK_OPTS；应使用 Setup 的 --ghc-option(s)，或明确的 --haddock-option 桥接，再核对驱动拆词。",
+    "GHC -optl 将参数交给 C 编译器驱动；GCC 裸 -Bsymbolic 会按 -Bprefix 搜索工具。若要 ld 本地绑定，使用 -optl-Wl,-Bsymbolic 或等价正确转发，不能少掉 -Wl,。DEB_HADDOCK_OPTS 若由 Perl split 拆词，反斜线加空格与引号都不会合并参数；单个 --ghc-option=-optl-Wl,-Bsymbolic 可以逐层保持一个 token。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "GHC 动态链接、GNU ld 符号绑定与 dpkg-buildflags 导出机制；固定版本参数顺序见 GHC 9.10.3 官方 GHC.Driver.Config.Linker 与 GHC.Linker.External 源码。https://downloads.haskell.org/ghc/9.10.3/docs/libraries/ghc-9.10.3-3614/src/GHC.Driver.Config.Linker.html 无案例标识或预制补丁。 Cabal 3.12.1.0 官方源码 Distribution.Simple.Haddock 的 mkHaddockArgs/fromFlags，以及 Distribution.Simple.Setup.Haddock 的 programDbOption。 GCC 官方 Directory-Options -Bprefix 与 Link-Options -Wl, 语义：https://gcc.gnu.org/onlinedocs/gcc/Directory-Options.html ，https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html 。"
+  }
+}

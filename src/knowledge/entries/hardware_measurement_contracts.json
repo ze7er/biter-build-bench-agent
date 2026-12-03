@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "id": "hardware_measurement_contracts",
+  "title": "硬件测量后端选择、接口契约与实现步骤",
+  "category": "build",
+  "triggers": [
+    "hwmon",
+    "/dev/port",
+    "sensors",
+    "sys/io.h"
+  ],
+  "tags": [
+    "hardware",
+    "measurement",
+    "后端"
+  ],
+  "hypotheses": [
+    "接口移植可能丢失单位、通道身份、缺测及错误传播。"
+  ],
+  "investigation": [
+    "仅围绕当前报错涉及的测量功能调查；从前端调用追踪它需要测量结果还是原始寄存器控制，列出输出类型、单位、通道身份、缺测表示和返回约定。",
+    "原实现不适用于目标且没有现成便携后端时，比较维护中的依赖库、操作系统驱动提供的测量接口、原始设备访问接口；逐一核对所需操作、目标支持和依赖条件，不把选择局限于改写原始 I/O 指令。",
+    "按当前需求用 search_repair_knowledge 检索 hwmon、/sys/class/hwmon 或 /dev/port、legacy port I/O，核对公开接口契约。资料不是目标设备存在或方案适用的证明。",
+    "对有依据的候选先对应前端接口，再做最小完整路径：真实读取、解析及范围检查、必要换算、赋给约定输出、明确状态；随后接通目标配置、声明与对象选择，并排除该目标不适用的旧路径。",
+    "读取驱动标签或确定的设备身份匹配通道，不能按枚举顺序猜 CPU、风扇或固定电压轨；温度/风扇通常从 1 编号，电压从 0 编号。查清通道类型、单位和所需板级转换。",
+    "沿受影响调用方检查错误返回、短 I/O、无设备与部分通道缺失；成功时确认写入输出。错误码遇到无符号转换、截断或掩码可能变成数据，不能仅因底层返回 -1 就宣称错误已传播。保留合法零值及文档支持的负温度。",
+    "比较原始设备路线时先区分内核接口与用户态可用 ABI，再确认目标设备映射、操作权限、寄存器语义及事务宽度；/dev/port 文件名和连续多字节传输本身不证明它等价于原始单次字/双字端口操作。"
+  ],
+  "repair_options": [
+    {
+      "when": "驱动或现有依赖库的公开接口能提供当前前端要求的测量，且依赖与目标条件已有依据。",
+      "action": "在前端测量接口处接入真实后端，连接输出、通道身份、换算、缺测及错误流；保留其他目标实现。不要逐个模拟原有寄存器函数。"
+    },
+    {
+      "when": "应用确实需要原始寄存器控制，且已确认目标设备接口的访问及事务语义。",
+      "action": "实现与所需操作等价的访问及错误处理，核对每个受影响调用方；不能用只读测量接口替代控制操作。"
+    }
+  ],
+  "avoid": [
+    "不用固定读数、陈旧数据、未初始化输出或恒定失败替代整个测量能力；正常无设备错误路径应与真实可工作路径并存。",
+    "不把硬件寄存器控制机械替换成只读传感器 API，也不因没有现成后端就认定只能使用原始端口接口。"
+  ],
+  "checks": [
+    "回读本次修改从前端调用到真实读取、输出赋值和错误传播的完整局部路径，并核对目标构建选择。",
+    "记录已确认的接口依据和仍未验证的设备行为；静态自查不能证明真实设备可用或目标构建通过。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Generic frontend/OS-interface contracts and public Linux ABI documentation: https://docs.kernel.org/hwmon/sysfs-interface.html ; https://docs.kernel.org/driver-api/device-io.html . No Case identity, predetermined implementation, or patch."
+  }
+}

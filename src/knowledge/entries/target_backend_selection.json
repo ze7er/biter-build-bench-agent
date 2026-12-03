@@ -1,0 +1,91 @@
+{
+  "id": "target_backend_selection",
+  "title": "架构专用后端的构建选择",
+  "category": "portability",
+  "triggers": [
+    "sys/io.h",
+    "emmintrin.h",
+    "inb",
+    "outb",
+    "illegal instruction",
+    "Relocations in generic ELF",
+    "impossible constraint",
+    "Unsupported architecture",
+    "unknown mnemonic",
+    "no such instruction",
+    "can't cd to",
+    "configured out",
+    "target_arch",
+    "c_source",
+    "uname -m",
+    "only supported on"
+  ],
+  "tags": [
+    "architecture",
+    "backend",
+    "simd",
+    "架构",
+    "后端"
+  ],
+  "hypotheses": [
+    "目标可能选择了不适用的源码、对象或设备访问方式；缺头文件不总是缺依赖。"
+  ],
+  "investigation": [
+    "从当前失败命令追踪实际选中的源码、对象、包含链和架构条件；首个失败对象可能只是同一问题的第一个入口。",
+    "选中 AArch64 后端时，检查真实汇编和生效的预处理条件；ARM32 的 ldrex/strex/teq/swp 不是 A64 指令，不能通过给 aarch64 起 arm 别名复用。目录名存在只解决路径，未证明指令集、原子语义或提供者完整。便携 C 实现则按其接口和目标编译能力判断，不能仅因目录含 arm 就拒绝。",
+    "区分纯算法指令与真实硬件访问，确认替代实现是否语义适用。",
+    "核对保留架构的分支，避免把 x86_64 错分到其他架构。",
+    "仅围绕当前报错和实际修改涉及的源码追踪。inspect_architecture_dependencies、inspect_platform_io、inspect_backend_integration 和 record_hardware_plan 均为按需工具，不是每例必走流程。",
+    "区分源文件存在、实际被构建选中及目标 CPU 扩展支持；Agent 宿主架构和 uname 不能代替目标证据。",
+    "删除或替换对象前，核对它提供的函数、变量及仍保留的调用和声明；普通运行时 if 不能保证解除链接依赖，应确认相应编译分支与实现提供者一致。",
+    "若本次修复需要硬件后端，先看实际前端接口、数据单位和错误流；优先复用维护中的真实后端，不能以常数或失败桩替代功能。",
+    "当前错误涉及共享的架构专用头文件或实现时，沿已选中对象追踪同类使用者；不要只去掉日志首先失败的对象，也不要扩展为无关的全仓审计。",
+    "方案被检查拒绝后，将具体拒绝原因对应到设计假设：对象选择、接口能力、返回契约或功能缺失。补读该假设缺少的源码/公共接口证据，比较其他适用接口层；不要反复给同一失败桩改常数、类型或名称。",
+    "没有现成便携实现时，可依据前端契约与公开目标接口构造最小完整候选；不能在 Agent 内编译只说明需要外部验证，并不单独证明无法修复。若关键接口事实仍缺失，具体记录缺什么及它影响哪项决策，不把一次方案失败当作所有路线不可行。",
+    "先区分已有目标实现但选错与目标实现本来缺失。架构目录存在不代表后端完整；追踪被选目录的对象表、保留调用者和每个必要提供者，编译器 -pthread 也不等于定义项目自有 PTHREAD 宏。",
+    "架构名称须按消费接口核对：Debian DEB_HOST_ARCH 是 arm64/amd64，DEB_HOST_GNU_CPU 是 aarch64/x86_64，DEB_HOST_GNU_TYPE 是 aarch64-linux-gnu/x86_64-linux-gnu 等完整三元组。变量名中都有 HOST 不能证明可互换。将修改后的确切值代入文件名和默认 target；检查目标文件实际存在并保留原平台。不要从“架构正确”跳过路径展开。",
+    "Module::Build 的 c_source 委托 File::Find 接受目录递归扫描和单个 C/C++ 文件。选中根目录 '.' 仍会递归选中不兼容子文件，追加便携文件不会排除它；应用窄目录、实际字面文件或被选中的简单 include wrapper 保留必要提供者，并移除会重新选中不兼容文件的祖先目录。标准 process_support_files 没有 exclude_files 过滤；build_elements 是 PL/support/pm/xs 等处理类别，不是源文件列表，不能拿它过滤 c_source，也不能删掉 support/xs 绕过功能。Module::Build->new 会创建新对象，空参数对象缺少模块信息，不能用来读取正在构造的外层配置。用 inspect_module_build_sources 核对实际源清单。兼容预处理分支也可行，但必须保留真实必要接口。",
+    "Unsupported architecture 不能只改成 warning/return。沿构建脚本映射、Rust cfg 模块、重导出、栈实现与汇编一起核对。按当前源码检索 context switching ABI；inspect_rust_target_modules 可检查已定位模块文件，未知条件不是成功。"
+  ],
+  "repair_options": [
+    {
+      "when": "已有便携实现且原构建错误地选中了架构专用实现。",
+      "action": "修正源码或对象选择。"
+    },
+    {
+      "when": "测量功能需要适用的操作系统接口且项目接口契约已明确。",
+      "action": "实现并接通真实后端，同时保留缺测、单位、错误状态和其他架构行为。"
+    },
+    {
+      "when": "原方案被拒绝，且存在尚未核对的、可能满足现有功能的目标接口或构建分支。",
+      "action": "先查对应通用接口资料并核对当前源码契约，再调整后端层次或选择条件，形成有依据的未验证候选；仅当关键条件无法确认时登记具体未解决项。"
+    },
+    {
+      "when": "目标后端确实缺失，当前源码提供了接口而公开目标 ABI 能支撑实现。",
+      "action": "写入连接完整的目标候选，保留功能及其他平台。按必要接口补齐模块/实现/对象选择；上下文切换必须有真实寄存器和栈操作，原子锁必须保留真实原子交换及内存顺序。"
+    },
+    {
+      "when": "缺失目标的架构族已从源码定位，接口和公开 ABI 事实可用。",
+      "action": "先实现目标需要的模块/函数/汇编并连接，再改选择器；把同一后端族作为一个完整候选。不能把修改后立即暴露的缺失提供者说成无关后续问题。无需等待不可获得的目标构建反馈才允许写实现。"
+    }
+  ],
+  "avoid": [
+    "不要为不支持的硬件指令提供固定零值或空实现。",
+    "不要把硬件 I/O 当成 SIMD 算法进行机械替换。",
+    "不要只把新文件加入对象列表而留下完整旧后端一起编译。",
+    "不要为修复一个目标而从所有目标中无条件移除仍有调用或功能需要的实现。"
+  ],
+  "checks": [
+    "本次修改影响的配置变量、宏和对象选择使用一致的目标证据；替代后端被加入不代表不适用的原后端已被排除。",
+    "被移除或替换对象的受影响调用均有相应分支下的实现；核对当前错误涉及的其他已选中使用者。",
+    "目标分支与需要保留实现的原有平台分支均有源码依据；静态核对不等于编译或运行验证。",
+    "被拒后的新方案应改变造成拒绝的设计原因；说明哪些接口与连接已用源码核对，哪些仍需外部构建/设备验证。",
+    "源码选择同时满足排除不兼容输入及保留必要提供者。run_check 重新读取登记的路径；不支持的动态配置保留为未知，修改维护补丁后核对有效源码一致。"
+  ],
+  "schema_version": "1.0",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Generic diagnostics and language/build contracts; no Case answers or official-feedback inputs."
+  }
+}

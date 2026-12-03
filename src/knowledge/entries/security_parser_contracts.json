@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "id": "security_parser_contracts",
+  "title": "加密输入解析、加载机制与安全断言",
+  "category": "tests",
+  "triggers": [
+    "cjose_jwe_import",
+    "test_plaintext_decrypt",
+    "OSSL_DECODER_from_bio",
+    "No supported data to decode"
+  ],
+  "tags": [
+    "tests"
+  ],
+  "hypotheses": [
+    "解析失败可能涉及输入长度/结构、算法策略、依赖版本或provider/engine加载，错误队列也可能含可恢复诊断。",
+    "本条为未经本轮实验的通用调查建议，命中不是当前根因证明。"
+  ],
+  "investigation": [
+    "把最终失败断言与具体输入、返回值对应；不能把后接success的诊断当根因。",
+    "核对真实长度、编码/DER/JWE结构、算法参数与依赖加载入口。",
+    "建立最小合法输入及负例对照，再区分版本接口和实现缺陷。",
+    "绑定失败时实际安装的依赖版本/编译选项和测试向量算法；新版本为安全原因禁用旧算法时，旧正例的接受期望可能失效。",
+    "先判断拒绝发生于导入/头解析还是解密/认证，再检查完整 key/header/ciphertext/tag 的一致性；不能只修改算法名称。"
+  ],
+  "repair_options": [
+    {
+      "when": "独立输入验证及当前依赖接口证明具体契约不一致。",
+      "action": "修正编码、参数或合法加载链，保留认证、签名和拒绝非法输入的检查。"
+    },
+    {
+      "when": "维护接口明确改变，且原测试目的可由受支持的标准向量等价覆盖。",
+      "action": "迁移完整测试向量并保留解密结果及认证失败负例；不能重新开启被禁止算法或删除必要安全验证来换成功。"
+    }
+  ],
+  "avoid": [
+    "不关闭验证、弱化安全策略或修改期望为接受无效输入。"
+  ],
+  "checks": [
+    "合法输入成功，错误长度、格式、签名或算法负例继续被拒绝。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "从开发调查报告抽象的通用条件与检查；未提供本轮修复效果证明。案例身份、验证分数、报告路径及固定补丁不进入运行时知识。"
+  }
+}

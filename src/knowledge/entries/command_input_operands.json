@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "id": "command_input_operands",
+  "title": "File operands and redirected standard input in test commands",
+  "category": "tests",
+  "triggers": [
+    "exactly one input file",
+    "no input files specified",
+    "missing input file operand",
+    "expected one input file"
+  ],
+  "tags": [
+    "input file operand"
+  ],
+  "hypotheses": [
+    "Shell redirection supplies data on a file descriptor. A program may still require a positional operand before it reads that data."
+  ],
+  "investigation": [
+    "Find the failing child in each affected pipeline. Reconstruct its argv after the shell removes pipes and redirections, and trace the file or stream the preceding stage actually produced. Check a supported invocation in nearby source or tool diagnostics."
+  ],
+  "repair_options": [
+    {
+      "when": "The input exists and the test invokes a working program with a missing operand.",
+      "action": "Repair the maintained invocation to pass the actual file or the documented stdin operand. Keep generation, validation, semantic checks, and failure handling in place for every affected pipeline."
+    }
+  ],
+  "avoid": [
+    "A legitimately missing generated input needs its producer fixed. Do not remove the test command or waive its exit code."
+  ],
+  "checks": [
+    "Trace one input through the complete candidate command and downstream checks; leave unrelated passing invocations alone."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General diagnostic guidance; verify applicability against the current log and source."
+  }
+}

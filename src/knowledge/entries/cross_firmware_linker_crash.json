@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "id": "cross_firmware_linker_crash",
+  "title": "交叉固件链接崩溃与隐式包注记环境",
+  "category": "toolchain",
+  "triggers": [
+    "ld terminated with signal",
+    "AVR-CC",
+    ".axf",
+    "ELF_PACKAGE_METADATA"
+  ],
+  "tags": [
+    "cross compiler",
+    "AVR",
+    "firmware",
+    "package metadata",
+    "linker environment"
+  ],
+  "hypotheses": [
+    "并行输出中相邻的宿主 LTO 命令不能定位固件链接失败；必须绑定 make 失败目标与真实编译器前缀。",
+    "完整链接输入包含进程环境。较新的 Debian 打包驱动会导出 ELF_PACKAGE_METADATA；发行版补丁可使 ELF 链接器即使没有 --package-metadata argv 也自动生成 .note.package。某些 AVR 后端不能可靠处理该输入。"
+  ],
+  "investigation": [
+    "读取实际固件规则、目标 MCU、对象、输出、全部 -Wl 参数和维护补丁；查询交叉 linker 自己的版本，不能以宿主 ld 版本代替。",
+    "检查原始锁定 dpkg-buildpackage 的 ELF_PACKAGE_METADATA 导出和后端的隐式读取路径。没有此变量的独立探针可能通过，却没有复现完整打包输入。",
+    "将元数据环境、显式包注记、relaxation、GC、节布局逐一作同输入对照。自动包注记存在时，关闭 --relax 可能只把崩溃变成挂起；不能据此认定 relaxation 是根因。"
+  ],
+  "repair_options": [
+    {
+      "when": "原错误来自非宿主固件链接，且证据指向继承的主机包注记环境触发后端缺陷。",
+      "action": "在真实受影响固件子工具入口隔离自动包注记输入；可使用命令局部的环境控制，或经验证的后端禁用选项。保留宿主程序的受支持包注记、正常 relaxation/必要跳板、GC、执行代码、.mmcu 和全部测试。仅改宿主 LDFLAGS 不会删除 AVR 工具继承的环境。"
+    },
+    {
+      "when": "已排除或隔离自动注记后，仍有单独证据证明某个链接优化或布局有缺陷。",
+      "action": "才针对实际目标评估局部优化/非加载元数据布局兼容方案，并核对远函数指针和实际地址范围，不将 flash 容量等同于程序大小。"
+    }
+  ],
+  "avoid": [
+    "不要把包管理的 .note.package 与模拟器所需 .mmcu 混淆；不得删除 .mmcu 或固件/测试目标。",
+    "不要盲目关闭宿主 LTO、全部硬化或所有 MCU 的 relaxation；不要吞掉链接返回值或伪造输出。",
+    "不要用缺少原打包环境的微型成功探针宣称修复完整构建。"
+  ],
+  "checks": [
+    "原失败链接必须真正不再接收有问题的自动注记输入；若显式 argv 同时请求注记，也须核对其来源与作用域。",
+    "区分 unset 与空值：部分发行版 linker 在空值时仍给出告警。核对原工具语义及 fatal-warning 策略。",
+    "命令局部清理不会自动传给另一个调用；Make unexport、编译器包装器和打包入口策略都须检查真实继承。宿主显式注记 LDFLAGS 与隐式环境是不同通道。",
+    "保留维护补丁的可重放性，检查原默认分支、元数据与测试。静态依据和单独链接成功不能替代整包构建。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "GNU make 目标归属、发行版 ELF_PACKAGE_METADATA 注记补丁及受限 ELF 后端适用边界。依据：https://sources.debian.org/patches/binutils/2.43.50.20241230-1/env-package-metadata.diff/ 与 GNU ld --package-metadata 文档。无案例标识、包名查表、预制补丁或通过结论。"
+  }
+}

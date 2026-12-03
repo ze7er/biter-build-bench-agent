@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "id": "cmake_producer_consumer_libdir",
+  "title": "CMake package-config producer and consumer libdir",
+  "category": "configuration",
+  "triggers": [
+    "Could not find a package configuration file provided by",
+    "Config.cmake",
+    "CMAKE_INSTALL_LIBDIR",
+    "DEB_HOST_MULTIARCH"
+  ],
+  "tags": [
+    "build configuration"
+  ],
+  "hypotheses": [
+    "A producer may generate package config files under the target multiarch libdir while a consumer points at a hardcoded build-machine triplet."
+  ],
+  "investigation": [
+    "Read the producer configure/install settings and generation of its Config.cmake before changing the consumer *_DIR.",
+    "Trace DEB_HOST_MULTIARCH to dpkg architecture.mk or another proven definition; do not assume pkg-info.mk defines it.",
+    "A tab-indented -D option after a backslash is a continued argument, not a Make ignore-error command."
+  ],
+  "repair_options": [
+    {
+      "when": "The producer target libdir and hardcoded consumer path demonstrably differ.",
+      "action": "Derive the consumer config directory from the same target libdir or defined DEB_HOST_MULTIARCH. Preserve the CMake option, package requirement and producer/consumer build order."
+    }
+  ],
+  "avoid": [
+    "Do not globally replace every x86 string: target backends and emitted code may legitimately target a different architecture.",
+    "Do not hide missing config errors or delete the dependency."
+  ],
+  "checks": [
+    "Symbolically compare producer config output with consumer *_DIR under the requested target; the actual file must be produced before consumption."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General CMake GNUInstallDirs and Debian architecture variable contract; no Case or package-specific substitutions."
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "id": "setup_command_native_dependencies",
+  "title": "Native extension configuration during packaging cleanup",
+  "category": "runtime",
+  "triggers": [
+    "setup.py clean",
+    "Failed to load",
+    "C extensions"
+  ],
+  "tags": [
+    "runtime"
+  ],
+  "hypotheses": [
+    "Loading a native build dependency while evaluating a setup script can break a cleanup operation before the build backend dispatches it."
+  ],
+  "investigation": [
+    "Read the command and traceback, then inspect module imports, assignments, setup keyword arguments and local helper calls. Function calls in keyword expressions execute before setup dispatch."
+  ],
+  "repair_options": [
+    {
+      "when": "The observed command only cleans build state and existing extension setup is not required for its cleanup.",
+      "action": "Select the pure cleanup invocation before importing the dependency. Move all dependency imports, device queries, extension factories and custom build class construction behind the same condition. Run the normal cleanup handler. Keep normal build options, multi-command invocations and all supported interpreters."
+    }
+  ],
+  "avoid": [
+    "Do not blanket-catch import errors or turn off mandatory extensions in builds. A dependency's generic cwd hint does not establish shadowing."
+  ],
+  "checks": [
+    "Walk the actual argv through all eager argument expressions; verify clean cannot import or dereference the dependency, while build_ext gets the original extension list and command classes."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General source and current-log reasoning. No case identity or prepared repair."
+  }
+}

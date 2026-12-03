@@ -1,0 +1,17 @@
+schema_version: "0.1"
+
+agent:
+  name: "my-agent"
+  version: "0.5.0"
+
+runtime:
+  type: "managed"
+  profile: "python-3.11"
+
+entrypoint:
+  - "python"
+  - "-m"
+  - "src.main"
+
+protocol:
+  version: "0.1"

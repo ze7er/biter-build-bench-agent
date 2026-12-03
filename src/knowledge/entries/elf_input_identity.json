@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "id": "elf_input_identity",
+  "title": "混合目标对象及构建残留的身份核对",
+  "category": "linking",
+  "triggers": [
+    "Relocations in generic ELF",
+    "file in wrong format",
+    "EM: 62",
+    "unsupported type",
+    ".ARM.attributes"
+  ],
+  "tags": [
+    "linking"
+  ],
+  "hypotheses": [
+    "输入对象架构或属性可能不匹配，陈旧构建物也可能被错误复用。",
+    "本条为未经本轮实验的通用调查建议，命中不是当前根因证明。"
+  ],
+  "investigation": [
+    "定位报错对象的ELF Machine/类型、section和归档成员。",
+    "核对来源：源码包预存、旧工作树残留或当前编译器生成；对照时间戳与clean规则。",
+    "验证工具拒绝属性时先核对产物是否符合目标规范，不能直接认定验证器错误。",
+    "同时检查原始 ELF 及 ar 成员的 Machine、section type/内容和产生它的命令；验证器对某属性报错不自动说明对象合规或验证器有缺陷。"
+  ],
+  "repair_options": [
+    {
+      "when": "实际对象身份或生成来源与当前目标不符。",
+      "action": "修正源包/清理/依赖规则，让正确目标编译器重新生成；必要属性按真实目标语义生成。"
+    }
+  ],
+  "avoid": [
+    "gitignore 不会清除已存在对象；不修改ELF头伪装架构或靠跳测隐藏非法产物。"
+  ],
+  "checks": [
+    "干净解包与重建对象均属目标架构，原验证器和链接仍通过。",
+    "测试从多个失败变成多个 skipped 加一个原失败，属于覆盖减少而非根因修复；不要继续扩大这种 skip。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "从开发调查报告抽象的通用条件与检查；未提供本轮修复效果证明。案例身份、验证分数、报告路径及固定补丁不进入运行时知识。"
+  }
+}

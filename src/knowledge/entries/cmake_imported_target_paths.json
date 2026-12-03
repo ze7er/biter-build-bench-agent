@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "id": "cmake_imported_target_paths",
+  "title": "CMake 导入目标与 Fortran 模块路径闭环",
+  "category": "configuration",
+  "triggers": [
+    "Imported target",
+    "includes non-existent path",
+    "INTERFACE_INCLUDE_DIRECTORIES",
+    "fortran",
+    "gfortran",
+    "gfortran-mod-",
+    "Cannot open module file"
+  ],
+  "tags": [
+    "cmake imported target paths",
+    "build configuration"
+  ],
+  "hypotheses": [
+    "Fortran dependency exports can reference an obsolete compiler-specific directory. All linked targets from that export family may share the defect; fixing the first diagnostic name alone is incomplete."
+  ],
+  "investigation": [
+    "Read target_link_libraries, ecbuild PUBLIC_LIBS/LIBS and foreach precision variants in subdirectory CMakeLists, plus installed find_dependency templates. Establish the dependency-provided imported target family. Exclude consumers defined by this project's add_library/ecbuild_add_library: those targets do not exist immediately after dependency discovery.",
+    "Read original path and actual installed-layout evidence. Module ABI numbers (gfortran-mod-N) are not GCC version numbers. Never guess a .mod filename from a package or target name.",
+    "The Agent cannot edit dependency files under /usr. Repair live imported properties in maintained project CMake after dependency discovery, not a nonexistent copied export tree."
+  ],
+  "repair_options": [
+    {
+      "when": "The log identifies a stale Fortran export directory and source establishes related target names; dependency file contents are unavailable.",
+      "action": "Use repair_cmake_fortran_module_family after the complete find_package/find_dependency call. Supply known imported dependencies, excluding project-created consumers. CMake >=3.21 also enumerates actual directory IMPORTED_TARGETS to cover sibling exports automatically. It replaces only missing literal Fortran paths with unique nonempty module directories and preserves valid paths/genexpr. Apply also in installed consumer template. Do not rewrite the helper into first-result selection or path deletion."
+    },
+    {
+      "when": "Exact required .mod filenames and missing literal paths are independently established by dependency evidence.",
+      "action": "The older repair_cmake_imported_targets tool can handle explicit records, but include all affected related targets and consumer templates. If .mod names are unknown use the family tool instead of guessing."
+    }
+  ],
+  "avoid": [
+    "Do not fix only the first named imported target when source links sibling module targets from the same dependency.",
+    "Do not create empty directories, drop missing includes, guess package.mod, hardcode architecture/compiler versions, or select an arbitrary ABI directory."
+  ],
+  "checks": [
+    "Trace the full linked target family and installed template. Unique existing .mod files establish path availability, not ABI compatibility or build success. Later compile/tests remain externally unverified."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "研究报告中可复用机制，经当前工具能力与公开接口复核；不是案例答案或当前修复成功证据。https://cmake.org/cmake/help/latest/prop_dir/IMPORTED_TARGETS.html"
+  }
+}

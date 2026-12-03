@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "id": "pointer_storage_units",
+  "title": "指针接口修复中的字节与指令字单位",
+  "category": "source-interface",
+  "triggers": [
+    "incompatible pointer type",
+    "incompatible pointer types",
+    "Wincompatible-pointer-types"
+  ],
+  "tags": [
+    "pointer arithmetic",
+    "callback",
+    "uint8_t",
+    "uint32_t"
+  ],
+  "hypotheses": [
+    "跨目标别名可从字节指针变成指令字指针；统一类型会改变加减、递增和存储宽度。"
+  ],
+  "investigation": [
+    "先列出原日志中每一个指针错误的文件、行和表达式；为每处写明左右实际类型及目标 typedef 展开。最终用当前源码重新核对全部原位置，不只复查最后编辑的函数。减法两边必须类型相容，逐字节写入必须保持字节指针和写入宽度。",
+    "读取实际别名定义、目标预处理分支、字段、参数、回调定义和所有调用点；查明值代表字节缓冲区还是机器指令地址。",
+    "逐项跟踪指针差值、+常量、递增写入及显式 cast，给出修改前后单位和写入范围。",
+    "区分现存后续后端缺失与本次接口改动引入的新不一致；修复当前错误须保留原字节写入含义。"
+  ],
+  "repair_options": [
+    {
+      "when": "数据本来按字节位移、逐字节写入，通用指令指针别名在目标变宽。",
+      "action": "在字节序列化边界使用字节指针并显式转换，或修正错误字段类型；不要全局改变指令字别名。"
+    },
+    {
+      "when": "接口实际传递指令地址且所有消费者按同一单位工作。",
+      "action": "一致修复声明、定义、回调与调用方，再检查字节序列化边界；不能仅压制诊断。"
+    }
+  ],
+  "avoid": [
+    "不因两个赋值报错就机械全局替换所有指针类型。",
+    "不以关闭错误诊断、删除目标或伪造空实现代替接口修复。"
+  ],
+  "checks": [
+    "原失败的全部赋值及初始化类型相容。",
+    "修改未扩大存储范围或改变位移单位，所有活跃调用端和维护补丁一致。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Reusable compiled-language artifact and pointer-contract investigation; no case IDs or prewritten case patches."
+  }
+}

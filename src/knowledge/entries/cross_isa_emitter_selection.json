@@ -1,0 +1,15 @@
+{
+  "schema_version":"1.0",
+  "id":"cross_isa_emitter_selection",
+  "title":"跨指令集后端选择与生成头文件依赖",
+  "category":"portability",
+  "triggers":["selected machine-code emitter targets a different ISA"],
+  "tags":["interpreter","generated header","emitter"],
+  "hypotheses":["多个指针错误若集中在为另一指令集发码的编译单元，可能是构建选错实现。先区分客体 CPU 与执行机器的指令集。"],
+  "investigation":["沿实际编译命令追踪 CPU 参数、对象列表和条件宏，确认这个单元产生什么机器码。查找同仓库的可移植解释器、生成式实现及已有调用分支。","读取生成器自身：列出输入、解释器、命令参数、标准输出文件及同时写出的接口文件。消费者可能通过另一头文件间接依赖生成物；检查并行 make 首次干净构建的先后关系。","验证替代实现提供了被选中的每个 CPU 及公共接口。查找调试、状态保存、内存访问、启动与中断等仍使用原专有类型的消费者，区分真实 API、已有条件实现和未实现功能。"],
+  "repair_options":[{"when":"证据表明当前源文件为其他 ISA 发码，工程含适用于当前目标的实现。","action":"在真实目标分支选择完整替代实现，保持原平台行为；将生成源码、生成头文件、消费者的构建依赖和 clean 配套。支持并行首次构建，生成失败应让构建失败。"}],
+  "avoid":["不要通过强转、把 ARM 定义成 x86、关掉客体 CPU、丢掉最终可执行文件或伪造成功来绕过错误。"],
+  "checks":["分别推导目标与原生平台的宏、对象、生成步骤及最终程序。确认先生成后使用，并保持实际产品功能。"],
+  "confidence":"reviewed_guidance_not_verified_repair",
+  "provenance":{"kind":"curated_general_pattern","scope":"General ISA selection and generated build dependencies; no package identity or case patch."}
+}

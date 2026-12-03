@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "id": "lazy_numeric_reference",
+  "title": "Ownership and scheduling in lazy numerical comparisons",
+  "category": "tests",
+  "triggers": [
+    "dask.array<",
+    "all-aggregate",
+    "lazy array",
+    "numpy.allclose("
+  ],
+  "tags": [
+    "task graph"
+  ],
+  "hypotheses": [
+    "A displayed lazy scalar may compute normally during truth conversion. A numerical mismatch can instead arise when two branches read the same array while native code uses it as scratch."
+  ],
+  "investigation": [
+    "Trace the actual inherited operation, shape and axes through both branches. Determine when their inputs are read. Inspect planning effort, alignment, aliasing, restoration and configuration left by previous tests. Compare results against an independent immutable input."
+  ],
+  "repair_options": [
+    {
+      "when": "A temporary write or shared mutable buffer is supported by the source and affects the computation.",
+      "action": "For a shared production input, protect the input at the responsible worker boundary. For a corrupted reference in a comparison test, materialize an independent reference before the modifying branch runs. Preserve shape, axes, dtype, tolerance and validation of the actual result."
+    }
+  ],
+  "avoid": [
+    "Computing a comparison scalar after both branches ran does not separate their reads. Do not weaken tolerances, skip legal shapes or presume a race from a lazy representation alone."
+  ],
+  "checks": [
+    "Explain how the changed evaluation order or ownership alters the first conflicting read. Verify the actual and reference computations remain independent and retain meaningful coverage."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General diagnostic guidance; verify applicability against the current log and source."
+  }
+}

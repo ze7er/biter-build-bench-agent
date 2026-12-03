@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "id": "context_switch_abi",
+  "title": "上下文切换与运行时代码替换的目标 ABI",
+  "category": "runtime",
+  "triggers": [
+    "Illegal instruction",
+    "swap_registers",
+    "trampoline",
+    "initialize_call_frame",
+    "Function called without expectation"
+  ],
+  "tags": [
+    "runtime",
+    "context switching",
+    "callee-saved",
+    "register contexts"
+  ],
+  "hypotheses": [
+    "新增架构后端可能能编译却不满足调用、栈、成员指针或指令编码约定。",
+    "本条为未经本轮实验的通用调查建议，命中不是当前根因证明。"
+  ],
+  "investigation": [
+    "新栈首次入口也需要可终止的回溯边界：不返回的回调仍会在 panic、异常或 backtrace 中读取调用者返回地址。A64 不可把回调自身地址放入 LR 后用 ret 进入回调，留下伪造的自调用返回地址。按实际控制流使用 call/branch，初始化帧链并提供正确的 CFI；外层根帧可用返回地址 undefined 规则表示终点。原构建启用的回溯与 panic 测试必须保留，正常 yield 通过不能证明展开正确。",
+    "先从原日志确认编译器版本与 release channel，再选汇编接入方式。Rust asm!/global_asm! 从 1.59 稳定，naked 函数从 1.88 稳定；旧 stable 工具链不能照搬兄弟后端中只在 nightly 下启用的 #[naked]/asm!。已有外部汇编编译加 extern 接口时，可扩展该路线；不要升级锁定编译器或用 return 跳过仍必需的实现。",
+    "确认当前目标实际选中哪个后端和机器码。",
+    "分别检查栈对齐、保存寄存器、返回地址、入口参数和展开约定。",
+    "逐个追踪回调原型的参数：初始化槽、恢复寄存器、trampoline 参数寄存器及被调函数的读取必须对应。辅助栈/上下文指针也是参数，不能丢弃第二参数；不返回的入口按其原型处理。预取提示不能随意改成普通内存读取。",
+    "代码替换另查覆盖长度、指令缓存；成员指针和虚表布局必须独立核对。",
+    "把上下文结构的字段/索引逐一换算为汇编 load/store 字节偏移，并追踪首次切换恢复的 PC/LR；把入口地址写在栈上不代表 ret 会弹出它。",
+    "在 AArch64 核对 x19–x29、SP 及 d8–d15 的调用保存要求。首次进入、挂起、恢复和结束路径分别验证，不从能链接推断运行正确。",
+    "成员函数指针应核对目标 C++ ABI 的 ptr/adj 表示及虚函数判别位。AArch64 的 adj 低位承担虚函数标记，不能因使用 64 位指针就照搬普通 Itanium ptr 低位编码。",
+    "需要新增目标支持时先从现有后端记录初始化、切换和入口的接口，再实现同一接口的目标模块与汇编，不要求先有目标运行日志才允许写候选。",
+    "AAPCS64 要求 SP 在公共调用边界保持 16 字节对齐；x30/LR 保存恢复与首次入口必须服从实际 trampoline 的控制流。d8-d15 保存低 64 位。结构字段偏移必须与所有成对 load/store 一致，不能仅按寄存器个数估算。",
+    "AArch64 中用于汇编文件命名的别名与 ABI match 必须一致；名称匹配应从当前源码推导，不能只新增 target match 后声称自动得到 AAPCS。Unix 栈映射代码可在核对 mmap/保护页及类型后共享，汇编寄存器后端则必须适用 A64。"
+  ],
+  "repair_options": [
+    {
+      "when": "新增 AArch64 栈切换后端，首次恢复以 ret 进入新上下文，并需支持原构建的 panic/backtrace。",
+      "action": "区分三个地址：已有上下文保存的恢复地址、新上下文的 trampoline 入口、用户回调地址。初始化的 LR 必须指向 trampoline，不能为零；trampoline 按源码接口传参后，可以用 blr 调用独立保存的回调寄存器，让真实返回 PC 落在声明了根帧 CFI 的 trampoline 内，回调意外返回则终止。根帧的 undefined 返回地址规则用于回溯终点，不能取代首次入口地址。不要从保存 trampoline 自身地址的栈槽加载并再次跳向自身，也不要把回调自身地址作为它的调用者返回地址。当前锁定 stable 构建使用外部汇编时，只实现这条所需路径，不额外复制一套未经要求的 nightly 汇编。"
+    },
+    {
+      "when": "构建拒绝目标架构，且现有接口与公开目标调用约定足以定义后端。",
+      "action": "依据现有接口写出目标寄存器结构、首次入口、真实保存/恢复汇编及栈模块连接。先确定结构布局和汇编偏移，再实现对称的保存与恢复。将“未运行验证”与“缺少何项 ABI 事实”分开；已知寄存器与栈约定时应形成候选，不能只解除最早 panic 或持续重读全部文件。"
+    },
+    {
+      "when": "有目标 ABI 依据且最小失败调用指出具体契约不符。",
+      "action": "修正被破坏的契约，保持上下文和函数语义，不用空实现替代切换。"
+    }
+  ],
+  "avoid": [
+    "不由指针宽度推断成员指针编码；不把32位指令直接放到64位执行路径。",
+    "不要删除不支持架构报错后跳过必要汇编编译，也不要用空切换函数、空类型或删除重导出掩盖缺失后端。"
+  ],
+  "checks": [
+    "最小首次进入/挂起/恢复、普通/虚成员及受影响回归按实际功能运行。",
+    "分别验证 C 函数跳板、虚/非虚成员和 this 调整；一个更早异常可能遮挡原来的非法指令路径。",
+    "提交前核对构建脚本实际拼接的汇编文件、Rust cfg 选择的模块、所有重导出/调用与真实实现连接完整；维护补丁与有效源码一致。这些是同一架构支持问题，不是额外移植目标。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General ABI/compiler guidance; source determines interfaces/offsets, no package identity or implementation. https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst https://blog.rust-lang.org/2022/02/24/Rust-1.59.0/ https://blog.rust-lang.org/2025/07/03/stabilizing-naked-functions/"
+  }
+}

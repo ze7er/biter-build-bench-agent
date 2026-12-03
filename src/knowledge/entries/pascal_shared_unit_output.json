@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "id": "pascal_shared_unit_output",
+  "title": "Free Pascal 构建中共享单元输出目录的并发竞争",
+  "category": "compilation",
+  "triggers": [
+    "Fatal: I/O error: File not found",
+    "Compilation raised exception internally",
+    ".ppu",
+    "-FU"
+  ],
+  "tags": [
+    "fpc",
+    "ppu",
+    "unit-output"
+  ],
+  "hypotheses": [
+    "多个 FPC 进程可能递归编译同一个 uses 单元，同时写入相同的 .ppu 和目标文件。"
+  ],
+  "investigation": [
+    "对照实际启动的 fpc 命令、-FU 目录和 Makefile 的并行目标。顶层目标列出所有 .pas 依赖仍允许多个编译器进程递归写同一单元。"
+  ],
+  "repair_options": [
+    {
+      "when": "多个编译器共用同一个输出目录且会递归写同名单元。",
+      "action": "在实际启动这些编译器的 Makefile 串行化相互冲突的编译过程，或者给各目标独立的单元输出目录并正确传递依赖。"
+    }
+  ],
+  "avoid": [
+    "没有类型诊断时删改绑定声明或枚举值不能消除共享文件竞争。"
+  ],
+  "checks": [
+    "跟踪递归 make 及多种顶层目标，确认不会有两个同时写同一文件的进程。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Free Pascal 的单元写入与 GNU Make 目标调度。"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "id": "maintained_build_configuration",
+  "title": "构建配置的维护入口与目标选择",
+  "category": "build",
+  "triggers": [
+    "Bad substitution",
+    "unterminated call to function",
+    "AC_SUBST",
+    "Build.PL",
+    "WORD_WIDTH",
+    "CMAKE_SYSTEM_PROCESSOR",
+    "C compiler cannot create executables",
+    "dpkg-buildflags",
+    "hardening",
+    "unrecognized command-line option",
+    "build-stamp",
+    "You forgot to fix the VERSION"
+  ],
+  "tags": [
+    "make",
+    "autotools",
+    "configuration",
+    "target"
+  ],
+  "hypotheses": [
+    "报错可能来自错误目标、参数或被重生成覆盖的配置；上游维护来源与本次构建的实际输入可能不同。"
+  ],
+  "investigation": [
+    "补齐生产步骤时保留项目既有打包配置契约。Debian 的 dh_auto_configure 会传入安装路径、架构和 flags；裸 ./configure 默认前缀通常是 /usr/local，不能直接替代并让后续 DESTDIR install 改变包内路径。优先复用现有 dh 构建步骤；必须手工配置时逐项核对 prefix、sysconfdir、mandir、目标和已有 flags。",
+    "从失败命令向前追踪直接消费点：哪段源码读取哪个文件、变量或环境值并组装该命令；引用实际读取位置，不能凭文件名认定修改入口。",
+    "版本自检或运行刚生成的可执行文件失败时，先沿规则检查该二进制是否在同一构建目标中真正被配置、编译生成，以及 clean 是否删除了它；不能由自定义报错文字直接推断版本常量错误。build-stamp 只检查并 touch 而没有生产步骤，是生成顺序缺口。",
+    "老式 debian/rules 中，显式 build/build-stamp 会覆盖通用 dh 分发；存在 %: dh $@ 或 build-arch 不表示 build 已自动调用它。读取 clean、build、build-arch、binary 的依赖关系，确认生成步骤从本次入口可达，避免递归调用同一个目标。",
+    "消费路径为空或指向不存在文件时，展开路径表达式，向前追踪其中变量的定义与赋值；代入当前日志中对应步骤的真实值，核对拼接、截取、覆盖及展开时机。变量能够解释差异后即收敛，尚不能解释时再调查通配符或工具语义。",
+    "若输入文件由上游配置生成，核对当前构建入口是否调用生成器，以及是否在消费前更新该文件。已有生成脚本不证明本轮会运行；缺少调用证据时继续局部调查，不假定自动同步。",
+    "只读本次入口、直接消费者和必要的生成脚本；已明确关系后收敛，不反复读取相同范围或扩展为全仓审计。",
+    "按需用构建分析工具辅助查关系；解析限制不代表项目错误。区分宿主、生成目标与运行时后端，核对各工具架构别名。",
+    "局部核对变量、宏、对象和调用；保留其他平台、bytecode/native/debug/PIC 分支所需实现。",
+    "Bad substitution 核对解释器与展开语义；架构映射核对实际源码命名，不机械修改参数。",
+    "非 x86 目标出现 x86 类型时，回查错误预定义宏，不修改系统头。",
+    "flags 要追踪策略输出、维护覆盖、后续追加及最终消费值；追加过滤副本不会删除原项，功能开关也可能产生显式否定参数。",
+    "修改测试命令前区分 Automake serial-tests 与 parallel-tests。serial-tests 的 TESTS_ENVIRONMENT 是有效执行前缀，而 AM_TESTS_ENVIRONMENT 不生效；LOG_COMPILER 是并行 harness 机制。不要凭 <程序名>_LOG_COMPILER 等看似合理的名称假定消费，必须定位读取点或依据 driver 的正式接口。"
+  ],
+  "repair_options": [
+    {
+      "when": "当前构建在消费前确实重新生成输入文件。",
+      "action": "修改有效的上游配置，确认生成器会带入修改，且不会在后续步骤恢复错误值。"
+    },
+    {
+      "when": "当前构建直接使用随源码分发的清单或配置，未执行重新生成。",
+      "action": "同步修改实际消费文件；如上游配置仍维护同一值，配套保持一致。生成文件身份不禁止必要修改；保持清单结构、有效任务及原功能，不能只改上游并把同步留给外部构建。"
+    },
+    {
+      "when": "有效 flags 中存在非法表达，原功能意图和目标工具接口已明确。",
+      "action": "在能影响实际输入的配置入口移除非法项、加入合法表达，保留其他选项及平台分支；处理后续追加。相关 Debian 接口见 debian_autotools_probe。"
+    },
+    {
+      "when": "当前入口在执行版本/产物检查前没有可达的配置和编译步骤，且 clean 会删除所需产物。",
+      "action": "在该入口恢复正确的生成顺序：需要刷新 Autotools 元数据时先调用已声明的 autoreconf，再配置和编译，然后保留原自检和 stamp。沿源码核对生成版本及发行版标记所需宏，将既有 flags 与必需宏合并传入实际消费者，不仅替换未执行 configure 中的字符串。"
+    }
+  ],
+  "avoid": [
+    "不执行不可信脚本，不用宿主 uname 推断目标。",
+    "不删除实现、清空任务或关闭功能来绕过错误。"
+  ],
+  "checks": [
+    "GNU Make expands a recipe before invoking its shell. For an unterminated shell function, compare the actual opening and closing Make delimiters across the continued line. An opening parenthesis in shell quotes, a bracket class [(], or an escaped literal still contributes to this count. Choosing a different delimiter or using ordinary shell substitution in the recipe can remove the ambiguity. Verify the expanded command and the version string it actually supplies.",
+    "修改后从同一消费者回读，按相同目标条件静态追踪有效值：原错误项是否仍进入失败命令？若确定仍会进入，继续完成配套修改，不能仅记作待处理后结束。",
+    "核对生成条件与前后有效值，不能以只修改源头、文件名或生成文件身份代替生效依据；保留其他受影响分支。",
+    "静态追踪不证明真实编译或 ABI 通过；unavailable、未执行和空问题列表均不能充当构建通过。",
+    "从干净源码状态静态走完整条 clean→configure→build→check→stamp 链；确认消费者之前存在生产者、配置宏进入编译，原始检查仍执行。",
+    "配置变量必须有从维护文件到实际消费命令的证据。存在变量赋值、命名像标准接口或静态语法合法，都不能证明测试程序收到参数。",
+    "新增对象名单后追踪同名变量的后续赋值：=和:=会覆盖前值，+=才追加。检查最终被归档或链接配方使用的有效对象集合；文件里出现过新对象名不能证明新实现实际进入构建。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "通用构建调查方法：区分直接消费点、再生成条件及维护来源，按当前代码确认适用性；不含案例身份、预制补丁或验证答案。"
+  }
+}

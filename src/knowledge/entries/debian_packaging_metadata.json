@@ -1,0 +1,50 @@
+{
+  "id": "debian_packaging_metadata",
+  "title": "打包工具接口与元数据失败",
+  "category": "packaging",
+  "triggers": [
+    "dh-cargo-built-using",
+    "invalid action",
+    "option --build-base not recognized",
+    "source-distribution conditions",
+    "bad-distribution-in-changes-file",
+    "lintian"
+  ],
+  "tags": [
+    "debian",
+    "packaging",
+    "metadata",
+    "打包"
+  ],
+  "hypotheses": [
+    "构建工具接口、子命令顺序或静态库来源元数据可能不完整。"
+  ],
+  "investigation": [
+    "确定失败发生在打包辅助工具而非编译器。",
+    "读取对应规则及工具输出，核对参数和调用顺序。",
+    "静态库来源元数据需要查实际构建产物和许可证，不能猜测。",
+    "架构分支生成额外静态库时，确认同分支输出实际打包器要求的来源元数据；许可证分发义务从真实来源确认，不照抄占位值。",
+    "按最新日志的阶段、退出码和实际产物区分编译/符号核对、二进制打包、lintian 和外层收集失败。dpkg-buildpackage 成功后发生的发行版识别或产物路径冲突不证明之前的符号修复无效；历史 #MISSING 和 optional 警告不能替代当前阻断证据。"
+  ],
+  "repair_options": [
+    {
+      "when": "项目提供的工具调用或元数据与当前已知工具契约不一致。",
+      "action": "修正具体调用或补全有来源证据的元数据。"
+    }
+  ],
+  "avoid": [
+    "不要删除辅助工具调用来绕过元数据核查。",
+    "不要臆造许可证或来源声明。",
+    "不要为绕过外层环境、旧版校验器或产物收集错误而更改包的发行版身份、扩大符号可选范围或跳过必要检查。"
+  ],
+  "checks": [
+    "编译、测试和打包阶段的错误分别处理。",
+    "保留软件包身份和必须的元数据。"
+  ],
+  "schema_version": "1.0",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "既有通用知识结合开发调查归纳；新增建议未经本轮实验。仅保留需按当前日志和源码验证的机制，不包含案例身份、验证分数或固定答案。"
+  }
+}

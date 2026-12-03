@@ -1,0 +1,87 @@
+{
+  "id": "target_specific_flags",
+  "title": "目标架构、编译选项与保留预定义宏",
+  "category": "compilation",
+  "triggers": [
+    "not supported for this target",
+    "unrecognized command-line option",
+    "bad value",
+    "-fcf-protection",
+    "C compiler cannot create executables",
+    "-fno-",
+    "dpkg-buildflags",
+    "unknown type name",
+    "__float128",
+    "stddef.h"
+  ],
+  "tags": [
+    "compiler",
+    "architecture",
+    "flags",
+    "编译参数"
+  ],
+  "hypotheses": [
+    "系统头出现目标不支持的内建类型时，失败命令中的手工架构宏可能让头文件误判目标。应用自身未使用该宏不证明它无害。",
+    "选项可能来自错误的架构分支、硬编码变量或外部注入的 flags；也可能是编译器版本不支持。"
+  ],
+  "investigation": [
+    "逐字核对真正失败的编译命令及其 flags 变量来源。没有进入该命令、也未沿实际变量展开流进入的选项，不能解释该失败；单独预处理工具的选项不等于 C 编译规则的选项。",
+    "检查命令中手工 -D 定义的编译器保留架构宏（例如 __i386__、__x86_64__）是否与目标冲突。这些宏被 GCC/libc 等系统头用来选择类型和 ABI；即使项目源码不引用，错误定义仍会触发另一架构的内建类型分支。",
+    "架构身份应由目标编译器预定义，不靠 Makefile 伪装。系统头报 __float128 等未知类型时，先结合实际 -D 参数和目标头文件条件判断，不能直接删系统类型声明或把类型错误归因于未出现在命令中的传统预处理选项。",
+    "从完整失败命令确定实际编译器、版本、目标及参数，不只看首条诊断。",
+    "遇到不识别的选项，按当前版本公开接口核对同一 CPU/ISA 的关联选项及其启用、禁用形式；首条报错未必列出所有失效选项。范围限当前命令及同组受影响配置，不预查无关架构。",
+    "核对参数来源和追加顺序，区分维护来源与实际消费文件；生成清单是否会在本次构建中更新，按 maintained_build_configuration 调查。",
+    "核对项目架构名称，区分构建机与目标机。",
+    "仅当当前错误涉及指令或目标能力时考虑 SIMD 工具；不因其他阶段阻塞而预查后续 SIMD 错误。",
+    "上层功能开关变化不保证硬编码 flags 消失；关闭功能也可能产生显式否定参数。必须回读实际消费值。",
+    "否定形式不一定插入 no-；有些使用 =none。编译器参数和打包功能名是不同接口，不能从名字猜测。",
+    "公开 GCC 15 变更：移除 Xeon Phi KNL/KNM 支持，不再接受 -march=knl、-march=knm、-mtune=knl、-mtune=knm，以及 -mavx512pf、-mavx512er、-mavx5124fmaps、-mavx5124vnniw、-mprefetchwt1。GCC 14 为弃用警告。按当前版本判断，不能把旧版有效的组合视为新版仍可用。",
+    "公开 GCC 12.5/13.2/14.3 接口均定义 -fcf-protection=[full|branch|return|none|check]，none 禁用插桩；该实现目标为 x86 GNU/Linux。版本清单非排他，其他版本仍需核对对应接口。",
+    "能力探测通过仍需核对整份内核清单。若实际编译参数要求保留帧指针，而内联汇编使用同一寄存器，SLP 开关无法消除该约束；可核对单个函数或翻译单元的帧指针选项、clobber 和 ABI。",
+    "configure 探针失败时读同一探针完整命令与首个诊断，未知选项不等于编译器或系统库缺失。",
+    "长命令中参数可能落在旧读取截断之外；用 search_code 的命中窗口和列号定位。-fcf-protection 的目标探测、独立入口定义及原字面参数清理详见 cf_protection_target_flags。",
+    "Distinguish arguments supplied directly to the failing compiler from options compiled into it via vendor defaults such as host protection macros. Compare a bare self-test command with the host compiler command which built that driver before choosing a scoped fix."
+  ],
+  "repair_options": [
+    {
+      "when": "实际失败命令手工定义了与目标冲突的保留架构宏，系统头或源码条件因此选择不适用类型/ABI。",
+      "action": "从实际消费的 flags 来源移除伪造的架构身份，让目标编译器提供正确预定义；保留其他参数并核对 C/C++/CPP 消费范围。补丁空格开头的上下文是补丁前状态，删除宏必须体现为真实 -/+ 编辑；不要对整份维护补丁全文替换宏名。先改有效源码，再从真前态刷新；刷新不支持时不得伪造上下文。"
+    },
+    {
+      "when": "当前工具链已移除某 CPU/ISA 选项，失败任务仍需保留原实现，且必要的受支持选项可以明确保留。",
+      "action": "逐项处理同组已失效选项，必要时删除过时的架构别名并保留源码需要的显式受支持特性；同步实际消费配置和必要上游配置。不能只删一个显式开关却保留同组失效的 -march/-mtune，也不能凭替代 CPU 名称猜测或删除内核。源码内建函数或汇编是否还兼容，继续依据实际源码核对，交外部构建验证。"
+    },
+    {
+      "when": "非法选项来自外部构建或打包策略，原本需要启用或关闭的功能已明确。",
+      "action": "在项目的维护配置入口剔除实际报错的选项，再按目标编译器接口追加保持原功能意图的合法表达；保留其他选项与平台分支。Debian 包可使用 DEB_<FLAGS>_MAINT_STRIP 与 DEB_<FLAGS>_MAINT_APPEND，具体接口见 debian_autotools_probe。只向原 flags 追加过滤后的副本不会删除原选项。"
+    },
+    {
+      "when": "当前需要关闭控制流保护，实际工具链和目标适用上述 GCC x86 GNU/Linux 接口。",
+      "action": "合法表达是 -fcf-protection=none。若日志中的关闭表达被编译器拒绝，在有效配置入口移除日志中的非法拼写并加入这一合法表达；按当前目标限定作用范围，合并已有 flags。不要把编译器选项名直接当作打包功能名。"
+    },
+    {
+      "when": "源码中的架构条件错误地为其他目标启用了专用选项。",
+      "action": "按已确认的目标架构或编译器能力限定该选项，并保留支持平台上的原行为。"
+    },
+    {
+      "when": "当前报错确实涉及可支持的 MMX/SSE/SSE2/SSE3 算法移植，并有构建和公共头文件证据。",
+      "action": "可按需从 inspect_simd_portability 核实上游实现，再用 create_file 显式导入选定的固定版本文件；保留对齐分配和释放配对，不能以普通 malloc、删除算法或猜测 CPU 能力替代调查。"
+    }
+  ],
+  "avoid": [
+    "不要直接清空所有 CFLAGS、LDFLAGS 或安全加固选项。",
+    "不要根据 Agent 所在机器的 uname 决定软件包目标架构。"
+  ],
+  "checks": [
+    "修复改变的宏或参数必须出现在原始失败命令的变量展开链；若只是修改另一个未消费的变量，原阻塞仍未解决。",
+    "原错误及同组已确认失效选项不再进入受影响命令，其他参数、任务与必要实现保留。",
+    "修改实际消费点及必要维护来源，支持的其他目标行为保持。",
+    "静态回读仅证明配置关系；外部构建需继续核对编译、原测试和打包。"
+  ],
+  "schema_version": "1.0",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "通用参数诊断；版本事实见 https://gcc.gnu.org/gcc-15/changes.html 与 https://gcc.gnu.org/gcc-14/changes.html；控制流接口见 GCC 12.5/13.2/14.3 Instrumentation Options。公开接口事实不等于当前修复已验证；无案例身份、固定补丁或官网结果。"
+  }
+}

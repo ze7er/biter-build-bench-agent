@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "id": "async_service_readiness",
+  "title": "异步服务启动与场景测试就绪",
+  "category": "tests",
+  "triggers": [
+    "write: broken pipe",
+    "io: read/write on closed pipe",
+    "time.Sleep",
+    "proc.Start",
+    "Connection refused",
+    "G_IO_ERROR_CONNECTION_REFUSED"
+  ],
+  "tags": [
+    "readiness",
+    "startup",
+    "listener",
+    "goroutine"
+  ],
+  "hypotheses": [
+    "进程创建成功与端口监听、协议可用存在时间间隔；固定等待可能在负载或调度变化时失效，也需检查子进程提前退出。"
+  ],
+  "investigation": [
+    "GLib 服务的监听事件源归属创建时的线程默认 GMainContext。独立工作线程上的服务应在该上下文中完成监听与处理器注册，并在互斥锁保护下发布就绪谓词；启动者按该谓词等待。仅发出信号会丢失早到通知，把监听移到同步客户端的线程可能使请求无人分派。",
+    "对新建线程的查询或设置若间歇性段错误，沿子线程最后一步和主线程操作检查生命期。join 放在末尾不会让子线程在 join 之前保持运行；使用双方握手或把必须作用于存活线程的断言放在该线程自身，保留 getter/setter 覆盖，避免固定睡眠、猜测指针层级或放宽断言。",
+    "按日志时间对齐启动、监听、连接重试和业务断言，读取实际启动辅助函数及测试配置。",
+    "检查 Start 后是否仅有固定 Sleep；核对失败连接的端口是否属于尚未就绪的本地受控服务，以及具体协议。",
+    "优先复用现有 ready 通知或有限重试。等待需有截止时间、子进程异常信息和清理，避免与已有 Wait/回收竞争。",
+    "共享辅助函数有多种协议或故意失败的调用方时，只为实际需要的正例建立适用的就绪条件。",
+    "动态对象内的 GMutex 和 GCond 按 GLib 契约初始化，服务线程 join 完成后再清理；保留监听与服务事件源所在的原 GMainContext。"
+  ],
+  "repair_options": [
+    {
+      "when": "日志与源码共同证明正例开始业务操作时受控服务尚未就绪。",
+      "action": "为该受控服务增加有界就绪同步，再执行原业务请求和断言；根据协议和现有启动接口选择信号或探测。"
+    }
+  ],
+  "avoid": [
+    "不靠跳测或删除业务断言表示成功；不将所有网络错误都归于启动慢；不无限增大等待时间。"
+  ],
+  "checks": [
+    "正常启动和超过旧固定等待的受控延迟均能执行原业务断言；提前退出和永不就绪会有界失败；保留故意不可达的负例。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "从公开上游接口、发行版修复记录和源码调查抽象的方法。公开修复的适用条件需与当前版本、输入和可修改范围核对；未获得当前案例修复效果证明。"
+  }
+}

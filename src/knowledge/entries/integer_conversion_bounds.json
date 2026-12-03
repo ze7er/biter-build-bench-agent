@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "id": "integer_conversion_bounds",
+  "title": "在数值转无符号长度之前验证输入域",
+  "category": "tests",
+  "triggers": ["lua_tonumber", "size_t", "non-negative", "floating-integral", "assertion failed!"],
+  "tags": ["conversion", "unsigned", "negative", "unpack", "长度", "数值"],
+  "hypotheses": ["跨架构的负数长度测试可能暴露浮点数转无符号整数之前缺少输入验证；不能依赖某一 CPU 对超范围值的转换结果。"],
+  "investigation": [
+    "先读取失败断言的确切输入和预期错误，再追踪数值读取、转换、范围判断和内存/字符串访问的先后顺序。",
+    "C/C++ 浮点到整数转换前必须确认值在目标可表示范围；先转 size_t 再检查会丢掉原符号，也可能已经触发超范围转换。与整数到无符号类型的模运算规则区分。",
+    "如果既有测试只要求拒绝负长度，应先修导致该输入漏检的转换顺序；涉及非有限值、超大值或小数时按实际接口契约分别判断，避免无关重写。"
+  ],
+  "repair_options": [{"when": "失败输入是非法负长度，现有实现先把有符号/浮点数转成无符号长度才验证。", "action": "先保留原数值类型并拒绝负数，随后执行适用的范围验证和转换；保留原栈操作、错误返回和后续数据长度检查。"}],
+  "avoid": ["不修改负数测试为允许成功，也不依赖转换后恰好变成大数触发边界检查。", "不把一个架构的饱和或截断结果当作可移植语言契约。"],
+  "checks": ["非法输入在第一次无符号转换和数据访问之前被拒绝；正常输入与已有错误路径仍保持。", "保留原测试断言，并用静态数据流核对边界检查次序；没有运行目标测试时不声称动态通过。"],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {"kind": "curated_general_pattern", "scope": "通用数值转换、输入域和长度边界契约；不含特定测试名、源码行或案例答案。"}
+}

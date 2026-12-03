@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "id": "legacy_port_io_contracts",
+  "title": "Linux 旧式端口I/O事务契约",
+  "category": "platform",
+  "triggers": [
+    "/dev/port",
+    "ioperm",
+    "legacy port I/O",
+    "inw",
+    "outw"
+  ],
+  "tags": [
+    "hardware",
+    "linux",
+    "public ABI"
+  ],
+  "hypotheses": [
+    "The cited Linux read_port/write_port implementation transfers consecutive bytes using inb/outb. A multi-byte file transfer is not proof of a single native inw/inl/outw/outl transaction.",
+    "A device path alone establishes neither target port-space availability nor equivalent hardware/register semantics."
+  ],
+  "investigation": [
+    "First establish whether the application needs raw register control or only driver-provided measurements.",
+    "Justify target port space, transaction widths and device mapping from evidence; do not infer them from a missing header.",
+    "Check negative/short transfers at the syscall AND every helper caller. Returning a zero buffer or discarding a write error loses failure information.",
+    "If a supported OS measurement interface satisfies the frontend contract, compare that option before extending legacy probing."
+  ],
+  "repair_options": [
+    {
+      "when": "当前平台、接口与应用契约已有源码及公开文档依据。",
+      "action": "依据实际所需操作调查并实现兼容路径，保留错误传播；本条不指定某个软件包的补丁。"
+    }
+  ],
+  "avoid": [
+    "不要从资料存在推断目标设备、权限或操作等价；不要用固定值替代真实行为。"
+  ],
+  "checks": [
+    "结合当前源码检查单位、接口、错误路径和构建选择，执行结果与静态推断分别记录。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Public interface documentation: https://github.com/torvalds/linux/blob/v6.8/drivers/char/mem.c"
+  }
+}

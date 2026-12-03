@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "id": "documentation_graph_rendering",
+  "title": "文档图形的生产、读取和安装",
+  "category": "documentation",
+  "triggers": [
+    "Failed to extract bounding box",
+    "not recognized. Use one of:",
+    "warning treated as error",
+    "GVBINDIR",
+    "unresolved_examples",
+    "valadoc",
+    "gvRenderData",
+    "gv-registry",
+    "valadoc-graphviz",
+    "linked_class_graphs"
+  ],
+  "tags": [
+    "documentation"
+  ],
+  "hypotheses": [
+    "An empty dot layout list together with empty cmapx means the renderer and map providers are unavailable even if the client exits zero. Selecting SVG or copying images cannot create providers. Prioritize effective provider registration and, if the logged versions match, the length ABI during the first repair. After a fresh build trace installed relative paths when valid generated images exist."
+  ],
+  "investigation": [
+    "Read the maintained recipe that survives autoreconf and the library versions in the log. In an applied Quilt worktree edit the effective source. Module ABI, libgvc SONAME and registry suffix can differ.",
+    "For unreadable Doxygen PDFs, check who consumes each setting. A Doxyfile tag, a shell environment variable and an executable filename are separate interfaces. Doxygen's DOT_PATH identifies a directory containing the executable named dot. A differently named script in that directory is never selected by name. A tag from the shell environment requires the Doxyfile to reference it. A process environment passed to the existing Doxygen command reaches its renderer children directly."
+  ],
+  "repair_options": [
+    {
+      "when": "Older Doxygen reads page bounds as plain PDF text and Cairo compresses the object containing MediaBox.",
+      "action": "A controlled backend observation with libcairo2 1.17.8-2 and graphviz 2.42.2-7build3 used dot -Tpdf:cairo on a two-node graph. Without CAIRO_DEBUG_PDF the page MediaBox was present only after decompressing a stream. With the value 1 it was visible in the raw PDF. Both files still contained /ObjStm. This supports checking visibility of the page box rather than the absence of every object stream. Trace inheritance of the environment by the actual diagram producer; preserve warning handling and outputs."
+    },
+    {
+      "when": "An embedded Graphviz client reports an empty list of supported layouts/formats.",
+      "action": "Runtime libraries are commonly libgvplugin_NAME.so.N(.M); a *.so glob misses them. Stage resolvable links under their original SONAMEs in a writable private GVBINDIR. Populate the registry explicitly: establish the current process environment before gvContext, then call gvconfig(context,true), check the generated config entries and give the same GVBINDIR to the child. Merely linking modules or calling gvContext does not generate this registry. A runtime libgvc loaded via ctypes permits this without Graphviz development headers or dot."
+    },
+    {
+      "when": "The log pairs a legacy Valadoc 0.56 consumer with Graphviz 14 libgvc. An empty provider list masks a second boundary: older Vala bindings use an unsigned-int array length while the newer native producer writes size_t. Verify the interface in the build when the Agent cannot inspect target libraries.",
+      "action": "Both gvRenderData and its RTLD_NEXT function pointer return an int status. Their five arguments are context, graph, format, char **data and a length pointer. The legacy caller provides unsigned int*; the newer callee needs a local size_t*. Preserve ownership/status, check narrowing and load the bridge only into the child. dlsym returns an address; that does not determine the called function's return type. Compile an ordinary standalone C source when practical."
+    }
+  ],
+  "avoid": [
+    "Invoke a mode-0644 source helper through a known interpreter in the maintained recipe; an unset $(PYTHON) vanishes and prefix_PYTHON is an installation primary. A noinst_LTLIBRARIES convenience archive may produce only .a even with -module/-shared. A child-scoped LD_PRELOAD needs an actual shared object; a direct build-tree compiler rule with -fPIC -shared and -ldl can produce exactly the path consumed. If the log contains autoreconf, changes only to generated Makefile.in will be overwritten."
+  ],
+  "checks": [
+    "With core SVG and cmapx but no PNG, Valadoc's devhelp generator needs --use-svg-images on its own command. A later HTML doclet flag or changed install glob cannot select devhelp output.",
+    "For a private registry, dot -Tsvg renders an image; it does not rebuild the registry. An optional dot binary may also be absent. Verify that the selected rescan really runs, check that the generated registry lists the needed providers, then pass the same GVBINDIR and any child-scoped ABI adapter to the actual generator. Keep versioned modules available throughout the generation.",
+    "Trace one devhelp img/name.svg URL from its installed HTML page backwards through Debian .install. Plain doc_DATA flattens nested image paths. Give images their own subdirectory beneath the HTML staging root with a basename-installing DATA primary; nobase_ may duplicate the build prefix. docdir usually already contains the package name. Use generation ordering and expand the image list when available, preserving real files and map areas."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General tool and data-format mechanisms. Verify the conditions using the current source, actual diagnostic and locked dependency interfaces."
+  }
+}

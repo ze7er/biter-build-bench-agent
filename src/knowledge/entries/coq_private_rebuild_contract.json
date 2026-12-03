@@ -1,0 +1,47 @@
+{
+  "id": "coq_private_rebuild_contract",
+  "title": "Coq 私有闭包重建：新产物、拓扑和逻辑路径",
+  "triggers": [
+    "makes inconsistent assumptions over library"
+  ],
+  "tags": [
+    "Coq",
+    "coq_makefile",
+    ".vo",
+    "COQPATH"
+  ],
+  "hypotheses": [
+    ".vo 保存逻辑库名及导入指纹；复制目录并运行 make 不一定重编译，物理路径和逻辑前缀也不是同一概念。"
+  ],
+  "investigation": [
+    "核对安装源码的 Require/Import/Export 闭包；转发或仅重导出的 .v 也会生成需要的逻辑单元，不能凭短小跳过。",
+    "优先用 coq_makefile 加实际 *.v 文件列表生成依赖关系，不凭印象手写编译顺序；只有映射的 _CoqProject 不会枚举源码。",
+    "只复制源码和必要辅助文件，或者在复制全目录后删除旧 .vo/.vos/.vok/.vio/.glob 及缓存；普通 make 可能直接沿用旧 .vo。也可使用有真实效果的强制重建。",
+    "COQPATH 的目录对应空逻辑前缀；如库名 Alpha.Beta.Mod，COQPATH=P 需要 P/Alpha/Beta/Mod.vo。把 COQPATH 设为 P/Alpha/Beta 会丢失前缀。显式 -R/-Q 必须传给实际 coqc/coqdep 消费者。",
+    "COQMAKEOPTIONS 传给 GNU make，不是 coqc。读取真实 Makefile 如何消费变量；让独立的 Dune、make install 及测试沿用同一映射。",
+    "清理放在真正的 clean 阶段；重建产物须保留到最后一个原消费者完成。",
+    "配置文件也是输入：切换到新目录后，coq_makefile -f _CoqProject 要求该目录有真实 _CoqProject。只复制 *.v 不会复制它；要实际复制/生成正确配置，或在已有显式文件和 -R 参数时省去不存在的 -f。父目录文件不会自动补足显式相对路径。",
+    "检查每个 -f、@response、include 的输入文件从哪一步产生，尤其注意 cd 后相对路径的基准。不要因工程根存在同名文件就认为私有目录也有。"
+  ],
+  "repair_options": [
+    {
+      "when": "安装依赖提供真实 .v 闭包且工具链可用。",
+      "action": "写私有构建规则：源码复制和旧产物清理、coq_makefile 明确源文件与原逻辑命名空间、make 完整依赖重建；通过正确目录布局的 COQPATH 或实际消费者支持的显式映射覆盖系统旧库。"
+    }
+  ],
+  "avoid": [
+    "不只改依赖声明或外部 theory 登记。",
+    "不以目录复制、文件存在、make 被调用或注释声称重建作为产物已更新的证明。"
+  ],
+  "checks": [
+    "逐一验证每个源导入的库在使用前生成，并逐路径计算原消费者会选择哪份 .vo。",
+    "保留原证明和项目构建入口，不要求处理独立后续证明错误。"
+  ],
+  "schema_version": "1.0",
+  "category": "source-interface",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General compiler artifact reconstruction and consumer contracts; no case IDs or case patch payloads."
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "id": "vector_reference_semantics",
+  "title": "SIMD布尔、位掩码与参考实现对照",
+  "category": "tests",
+  "triggers": [
+    "CHECK_EQ( nb_false",
+    "all_false.mask()",
+    "full_mask",
+    "test_shuffle",
+    "I010ToARGB"
+  ],
+  "tags": [
+    "tests"
+  ],
+  "hypotheses": [
+    "差异可能来自向量表示、lane顺序、重排、目标后端或真实数值精度问题。",
+    "本条为未经本轮实验的通用调查建议，命中不是当前根因证明。"
+  ],
+  "investigation": [
+    "按输入类型、实际后端和失败模式分组，记录实际值与期望值。",
+    "用全真/全假/交错掩码、固定向量及小尺寸边界对照标量参考。",
+    "区分整数/位语义错误与浮点舍入；未证明CPU能力前不强选扩展。",
+    "先比对输出的初始化哨兵、实际循环次数、被测函数返回值和写入范围，再追查 SIMD 指令；保持哨兵的输出可能意味着未执行或未写入，不是浮点舍入。",
+    "布尔逻辑/存取、mask/popcount 与 shuffle 分别建立固定输入对照；记录全假、全真、交错向量实际每个 lane 和 bit，确认真实选中 kernel。"
+  ],
+  "repair_options": [
+    {
+      "when": "最小输入证明选中后端违反参考操作语义。",
+      "action": "修正表示/转换/重排等真实实现，保留目标功能及其他架构分支。"
+    }
+  ],
+  "avoid": [
+    "整数掩码错误不能通过浮点容差处理；不删除优化路径来伪装功能正确。"
+  ],
+  "checks": [
+    "位掩码和lane映射精确一致；数值容差有独立理论或接口依据。",
+    "像素/旋转的精确比较不以数值容差替代；确认优化测试至少执行所需正次数，且输入/输出边界完整。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "从开发调查报告抽象的通用条件与检查；未提供本轮修复效果证明。案例身份、验证分数、报告路径及固定补丁不进入运行时知识。"
+  }
+}

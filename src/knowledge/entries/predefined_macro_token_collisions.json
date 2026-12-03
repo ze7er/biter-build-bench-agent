@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0",
+  "id": "predefined_macro_token_collisions",
+  "title": "预定义宏和宏参数提前展开导致的 token 拼接冲突",
+  "category": "interface_compatibility",
+  "triggers": [
+    "does not give a valid preprocessing token",
+    "pasting",
+    "invalid preprocessing token"
+  ],
+  "tags": [
+    "TokenKinds.def",
+    "KEYWORD_ATTRIBUTE",
+    "##",
+    "__arm_streaming",
+    "predefined macro"
+  ],
+  "hypotheses": [
+    "编译器目标预定义宏或先前 include 的宏可在外层宏参数替换中先展开，使下层 ## 收到标点而非标识符。命令行没有 -D 并不排除此机制。"
+  ],
+  "investigation": [
+    "先区分编译本程序的编译器和本程序运行后驱动的编译器。当前 -c 过程中系统头 token 拼接失败，不能通过修改运行期的宏字符串过滤函数解决；须在该编译单元包含冲突头之前处理真实宏，或修正实际编译输入。",
+    "沿诊断的 in expansion of macro 和 token 拼接定位声明列表、外层转发宏、内层 ##。区分参数在每一层是否相邻 #/##，分析实际被展开的 token。",
+    "核对工具链和目标。部分 AArch64 编译器把 ACLE 属性关键字（如 __arm_streaming）预定义为 [[...]]；旧第三方关键字表把同名 token 当普通标识符时会冲突。不能把该条件当所有编译器都有该宏。",
+    "找当前项目所有直接和间接 include 该依赖头的编译单元，以及本项目是否真正使用该目标属性。只改日志首个 .cxx 可能留下同因失败。"
+  ],
+  "repair_options": [
+    {
+      "when": "已确认第三方头与目标宏冲突，系统依赖只读且项目在该 include 区间不需要宏属性语义。",
+      "action": "在项目维护的公共兼容头或受影响编译单元中，按宏是否定义有条件隔离冲突名字；若后续源码需要原宏，用工具链支持的 push_macro/pop_macro 在完整依赖头区间外恢复。覆盖实际所有消费者。"
+    },
+    {
+      "when": "冲突的宏定义/转发层在可维护的项目源码内。",
+      "action": "调整宏展开层次使 token 在应保持标识符的位置不提前展开，并保持其他合法关键字的枚举语义。"
+    }
+  ],
+  "avoid": [
+    "不改 /usr/include、/usr/lib 或系统依赖头；不无依据切换 C++ 标准、编译器或删除第三方功能。",
+    "不对所有保留字或目标宏广泛 undef；不在依赖仍会继续 include 关键字表时过早恢复。"
+  ],
+  "checks": [
+    "检查隔离发生在首次相关 include 之前，后续 include 和所有实际编译单元均覆盖；保留正常属性语义。",
+    "如无法预处理，记录依据为宏展开静态分析，提交最小候选并由外部验证。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Public language/compiler/API mechanisms; conditions require current source and log evidence. No Case identity, fixed patch, or target-build claim."
+  }
+}

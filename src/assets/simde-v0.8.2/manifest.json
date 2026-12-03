@@ -1,0 +1,25 @@
+{
+  "version": "v0.8.2",
+  "source": "https://github.com/simd-everywhere/simde",
+  "source_archive_sha256": "ed2a3268658f2f2a9b5367628a85ccd4cf9516460ed8604eed369653d49b25fb",
+  "files": {
+    "simde/check.h": "5fb278f5294101ce081f32ed0a931f994bf7dbd83ed69357703a2240a93151c6",
+    "simde/debug-trap.h": "ac2841ade8b99dd6d38bdebc59c1d1444f901baa1bd7b6b60f50317472d77c01",
+    "simde/hedley.h": "322e5afc323320b13296972ca3b31d62ae7c0bf714e75536f020d28d20d87f3d",
+    "simde/simde-align.h": "948d91b0f12f49440cb2e73c09cee27d71679a7b8be4e55f174af0d3a88fcb2d",
+    "simde/simde-arch.h": "5d8a8483e0411b3f4e80dccc2aa1af08109c36fc3cf880ae2923462c84188fa1",
+    "simde/simde-common.h": "061c858a9dad573a55365cbda4239ee748d3f951b468216377aca9ecd1e55e29",
+    "simde/simde-constify.h": "08e029bce27502966e7ba0a0886e17aea3ee997f9ec25f962529364d7c7d711d",
+    "simde/simde-detect-clang.h": "aa20aa6ceeb69f2b675dd5ef8974ddd82db9d56570fa9570903c3f54f20a8f9f",
+    "simde/simde-diagnostic.h": "8bb67c3af2f95306368829c778b0d6ff8419867566027d10a0df4f697dec96c9",
+    "simde/simde-f16.h": "60a3db57d54ab0e8eb3da202e5979e5b994655c6b4d4f77bca57e546c470f308",
+    "simde/simde-features.h": "8e19781bd1fc77302e9b06e8c847816a604fb2726b6f2d8629a10f46ea0205de",
+    "simde/simde-math.h": "ba322ecd4c4f2b9eb38233f6e1126e3cd0dfb4a792976f2047b6f0fd8e74ccfa",
+    "simde/x86/mmx.h": "a475f7a029bb99465bac4ec71ae62368b5003826ccbe9b859eeb83e4b4eb4aac",
+    "simde/x86/sse.h": "885b6fc1fbcafc00e87d1e1eee190039b5a71c7ab48c048802b67b9fb8850fa8",
+    "simde/x86/sse2.h": "10ecee99fa92a066973679bac07d375ea0fdc995f9596cc925c39f5d23719929",
+    "simde/x86/sse3.h": "191c9e912f3a0791955e7a8452889cec3db6bf0f3fcc6baf982aa5a6b74fa8b6",
+    "COPYING": "75ce0a8c5a7bff42fbd6f8f3b469b518132132c4f4948fb8d02b1ccb5d0df9d8"
+  },
+  "scope": "MMX_SSE_SSE2_SSE3_header_dependency_closure"
+}

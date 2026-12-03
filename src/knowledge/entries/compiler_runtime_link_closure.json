@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "id": "compiler_runtime_link_closure",
+  "title": "共享库必须闭合编译器私有辅助函数依赖",
+  "category": "linking",
+  "triggers": [
+    "is referenced by DSO",
+    "hidden symbol",
+    "__aarch64_cas",
+    "-nostdlib"
+  ],
+  "tags": [
+    "libgcc",
+    "outlined atomics",
+    "AArch64",
+    "runtime helpers",
+    "LIBADD"
+  ],
+  "hypotheses": [
+    "AArch64 原子操作可由编译器生成私有 __aarch64_* 辅助函数调用；符号名不一定来自用户显式调用。",
+    "-nostdlib/-nodefaultlibs 会抑制编译器默认运行库。共享库允许未解析引用时可能先生成成功，到消费者链接才因 libgcc 中的 hidden 定义无法作为跨 DSO 定义而失败。"
+  ],
+  "investigation": [
+    "沿消费者失败 → 实际引用的 DSO → 生成引用的对象 → 该 DSO 的链接规则追踪，不能只在失败的测试 LDADD 添加库。",
+    "读取完整 libtool/编译驱动命令，检查 -nostdlib、-nostartfiles、LIBADD、LIBS、LIBCRTS 及归档顺序；配置只检测 _Unwind_Resume 不代表检测过所有原子辅助函数。",
+    "检查编译和 LTO 最终代码生成是否启用 outline atomics，并覆盖本地方式与通用方式共享库；不要将私有符号改成公共 ABI。"
+  ],
+  "repair_options": [
+    {
+      "when": "生产该 DSO 的规则抑制默认库，确实遗漏编译器生成调用所需的运行库。",
+      "action": "在生产库的实际 LIBADD/链接入口显式加入匹配编译器的运行库，使私有辅助函数在该 DSO 内部解析；保留抑制循环 unwinder 依赖的原设计，并确认生成的 Makefile.in 会同步或重新生成。"
+    },
+    {
+      "when": "目标必须避免运行库辅助调用，且编译器支持保持原子语义的内联实现。",
+      "action": "仅对适用目标选择 -mno-outline-atomics 之类的受支持代码生成控制，确保编译及 LTO 链接均采用同一策略；保留同步、线程安全和目标基线 ISA，不改为普通非原子访问。"
+    }
+  ],
+  "avoid": [
+    "不要以导出 hidden 编译器内部符号、只给消费者加库或删除测试掩盖生产 DSO 的未解析依赖。",
+    "不要假定所有 __aarch64_* 都由 libatomic 提供，核对真正的定义库。",
+    "不能把 -lgcc fallback 和新增原子探针混为完整修复；必须静态确认适用架构、生成文件接线和所有同因生产者。"
+  ],
+  "checks": [
+    "修复实际改变生产共享库的辅助函数解析；所有同因的消费者均被覆盖。",
+    "维护补丁及生成文件一致；无构建反馈时提交有静态依据的局部候选，未验证状态明确。",
+    "区分 -nostartfiles 与 -nostdlib：前者不会单独抑制默认运行库。枚举同一对象源的本地与通用/架构生产 DSO，逐一覆盖其真实链接入口，不可只改名为主库的一个目标。",
+    "若新增 configure AC_SUBST 变量且直接改 Makefile.in，必须有 VAR = @VAR@ 替换定义，或者确认 autoreconf 实际会再生成。仅在 LIBADD 中引用未定义 make 变量没有作用。",
+    "维护 Makefile.am 中的 @NAME@ 不是实际值：新增且使用该替换槽时，configure 输入必须有真实赋值及 AC_SUBST 来源，或维护模板直接使用已确认的值。原构建执行 autoreconf 时，仅把生成 Makefile.in 的同名变量设为常量会被重新生成覆盖。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "GCC AArch64 outline atomics、GNU 驱动 -nostdlib 与 ELF hidden 符号规则。依据：https://gcc.gnu.org/onlinedocs/gcc/AArch64-Options.html 与 GCC Link Options；无案例名或预制修复。"
+  }
+}

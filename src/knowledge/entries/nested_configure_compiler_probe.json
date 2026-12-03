@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "id": "nested_configure_compiler_probe",
+  "title": "Nested configure compiler-probe evidence",
+  "category": "configuration",
+  "triggers": [
+    "cannot compute suffix of object files",
+    "cannot compile",
+    "checking for suffix of object files",
+    "xgcc",
+    "See `config.log",
+    "C compiler cannot create executables",
+    "GMP is missing or unusable",
+    "-fself-test="
+  ],
+  "tags": [
+    "build configuration"
+  ],
+  "hypotheses": [
+    "A cross-compiler build can pass host-vendor dpkg-buildflags to target runtime libraries via *_FOR_TARGET. hardening=-all does NOT mean no machine options: Ubuntu can explicitly emit -mbranch-protection=none for an ARM host, invalid for an x86/Windows target compiler.",
+    "The final configure wrapper message omits the actual conftest error. A nearby recovered shell warning is not necessarily the cause."
+  ],
+  "investigation": [
+    "Locate the nested failing configure directory and its config.log. Read the exact conftest command, stderr, exit status and build/host/target identities.",
+    "Inspect how all *_FOR_TARGET and the Fortran fallback flags are computed. Determine whether dpkg-buildflags is still using the host architecture/vendor. The target runtime can fail its first object-suffix probe despite successful host compiler self-tests. Negative architecture options remain architecture-specific.",
+    "Trace the compiler executable, -B prefixes, assembler/linker selection and CFLAGS_FOR_TARGET/CPPFLAGS_FOR_TARGET separately from host flags.",
+    "An earlier cp A B || cp B A is a handled fallback. Compare effective file contents before claiming a backup rewrite repairs a later compiler probe.",
+    "Search preserved diagnostic artifacts; if config.log is not provided, state that evidence gap rather than manufacturing the error. Static source evidence can establish a defect only if it changes the actual failing probe input.",
+    "Separate a native debugger targeting another CPU from the foreign-host remote server. Read the install manifests. A whole-tree build can configure an unshipped debugger and require host-incompatible arithmetic libraries; restrict only the server branch to its actual products and prerequisites.",
+    "When a freshly built compiler reports a machine option absent from its own invocation, inspect specs, generated defaults, distribution compiler patches and preprocessor macros active when compiling the driver. Do not assume a target runtime flag assignment reaches a driver self-test.",
+    "For foreign executable conftests, inspect CC and LDFLAGS independently. An ELF package-metadata option or symbol-binding directive may persist even after changing dpkg CPU identity or stripping no-PIE specs. Scope flags consistently to configure and make; preserve legitimate PE reproducibility/link flags."
+  ],
+  "repair_options": [
+    {
+      "when": "Source proves host-vendor flags are reused for libraries compiled by a cross compiler targeting a different CPU/OS.",
+      "action": "Define target runtime compile/link flags independently from host-vendor flags, using architecture-neutral optimization/debug flags or genuine target-platform policy. Cover C/C++/Fortran and target CPPFLAGS/LDFLAGS plus fallback aliases; preserve host hardening and supported user noopt/debug choices. Do not merely switch one forbidden option to =none or globally filter all host flags."
+    },
+    {
+      "when": "The conftest diagnostic or a complete source/command chain identifies an invalid target flag or executable/tool path.",
+      "action": "Repair the maintained producer of that input with correct build/host/target scoping; preserve real probe failure propagation."
+    },
+    {
+      "when": "The underlying probe diagnostic is absent and source analysis does not establish a causal defect.",
+      "action": "Report the missing nested config.log/conftest evidence and do not label a cosmetic backup change as a repair. Keep status unresolved pending evidence."
+    }
+  ],
+  "avoid": [
+    "Do not force configure cache success, suppress the probe, disable target libraries, or change version branding without a demonstrated causal difference."
+  ],
+  "checks": [
+    "A candidate must change an input to the original failing command. Distinguish source-review confidence from an executed probe result."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General host/target flag separation; Ubuntu exact vendor implementation: https://git.launchpad.net/ubuntu/+source/dpkg/plain/scripts/Dpkg/Vendor/Ubuntu.pm?h=applied/1.23.6ubuntu2 . Source-derived hypothesis; actual per-run conftest remains separate evidence."
+  }
+}

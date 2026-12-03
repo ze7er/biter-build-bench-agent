@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "id": "rust_target_module_ffi",
+  "title": "Rust 目标条件模块与固定宽度 FFI 定义",
+  "category": "portability",
+  "triggers": [
+    "configured out",
+    "target_arch",
+    "unresolved import",
+    "repr(C)",
+    "repr(C, packed)"
+  ],
+  "tags": [
+    "Rust",
+    "bindings",
+    "UAPI",
+    "bindgen",
+    "target_os"
+  ],
+  "hypotheses": [
+    "无条件重导出在目标上没有被 cfg 选中的模块；也可能文件存在但目标 ABI 定义尚未建立。不能由同为64位推断绑定完全通用。"
+  ],
+  "investigation": [
+    "从错误的 use/self 路径向前读 cfg、path、mod 与目标三元组。用 inspect_rust_target_modules 检查当前失败路径的模块；明确 feature/custom cfg、宏展开和父模块可达性仍需要源码证据。",
+    "列出当前实际导入的常量、结构、函数签名。区分固定宽度内核 UAPI 与生成文件中的宿主辅助类型、C long、size_t、指针、枚举及调用约定。只为实际必要接口论证跨目标定义。",
+    "公共 Linux UAPI 的 __u8/__u16/__u32/__u64 分别映射无符号固定宽度；__s32 为有符号32位。按当前头文件保留字段顺序、显式填充和 __attribute__((packed))，不能把 packed 结构改成普通 repr(C)。",
+    "普通 AArch64 LP64 C 数据布局中 u64 对齐8、u32/i32 对齐4，结构字段按自身对齐取整，结构总长按最大成员对齐取整。repr(C, packed) 默认最大对齐1。逐字段计算偏移/大小/对齐；禁止对未对齐 packed 字段创建 Rust 引用。未知目标数据模型要保留未知。",
+    "目标 syscall 号应继续由项目已有的目标 libc 定义取得；不要复制 x86 生成文件中的 syscall 号。缺少 bindgen 不是不能写有公开接口依据的必要绑定的理由。"
+  ],
+  "repair_options": [
+    {
+      "when": "目标模块缺失，但实际使用的固定宽度定义与公开 UAPI/ABI 已核对。",
+      "action": "新增有明确目标 cfg 的最小绑定模块，或复用已证明等价的定义子集；保留原有平台模块与功能接口。不要不加区分地复用整份宿主生成绑定。"
+    },
+    {
+      "when": "仅模块选择遗漏且已有同一目标的正确实现。",
+      "action": "修正 cfg/path 选择及对应重导出，核对所有当前调用者，不删除必要接口或以空模块让诊断消失。"
+    }
+  ],
+  "avoid": [
+    "不要假定所有64位 ABI 或所有 ARM 架构相同。",
+    "不要为补齐模块而关闭安全功能、删必要导出或返回固定成功。"
+  ],
+  "checks": [
+    "逐项核对已导入常量与结构的字段宽度、符号性、布局属性和偏移，调用接口保持不变。",
+    "静态模块选择与布局推导分别记录；编译、链接和内核运行行为需外部验证，缺少本轮执行不等于源码缺陷。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Rust Reference conditional-compilation/type-layout; Linux public UAPI fixed-width types; ARM AAPCS64 data layout. No Case identifiers, kernel-feature-specific constants or prepared patches."
+  }
+}

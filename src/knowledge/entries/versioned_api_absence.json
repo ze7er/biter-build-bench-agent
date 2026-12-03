@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "id": "versioned_api_absence",
+  "title": "版本化 API：先辨别不存在、trait 可见性与 receiver 不匹配",
+  "category": "interface_compatibility",
+  "triggers": [
+    "error[E0599]",
+    "no method named",
+    "no associated item named"
+  ],
+  "tags": [
+    "Cargo.toml",
+    "trait",
+    "dependency version",
+    "method not found"
+  ],
+  "hypotheses": [
+    "调用方可能使用较新依赖新增的方法，也可能没有导入实际提供该方法的 trait，或方法受 feature/cfg 控制。"
+  ],
+  "investigation": [
+    "Debian 风格版本的现有版本递增契约：native 版本没有独立 revision 时递增 upstream 的尾部十进制数，保持 revision 缺席；有 revision 时只递增 revision 的尾数。epoch 和非数字前缀不变；所选部分没有尾部数字时保持不变。例：7.4→7.5，7.4-2→7.4-3，7.4-rc 保持不变。这不同于创建新 Debian revision；不能把缺席分支写成 -1、把无数字尾部追加 1，或把缺席分支直接原样返回。按实际接口的语义核对适用性。",
+    "从原始安装日志、Cargo 约束及锁定事实确认实际依赖版本，不把约束下限当实际安装版本。先核对 API 是否存在、签名和 feature/trait 条件，再判断 &mut/self 或返回值。",
+    "仓库不带外部 crate 源码并不证明方法存在或不存在。inspect_dependency_files 若 unavailable 只能说明未提供依赖索引；明确区分无证据与已确认 API 缺失。",
+    "查调用前后的数据流、现有替代 API、测试和公开字段来确定需要保留的功能语义。版本/计数类字符串可能超过机器整数范围；本地兼容实现要保留未修改字段、前缀、特殊分支和异常行为。",
+    "兼容函数需要逐项核对可选组成部分缺席时的分支。例如 Debian 风格版本的 native 形式没有独立 revision：递增可能作用于 upstream 部分而保持 revision 缺席；有 revision 的形式则只改 revision。不可把 None 自动换成 Some(1)。还要核对尾部没有数字时是否保持不变、前导零及溢出语义，而非猜一个看似合理的新版本。",
+    "没有依赖源码时优先复用仓库已经调用成功的 Display/FromStr 等稳定接口进行兼容；可据现有语法先解析组成部分、只改变需要递增的尾部，再解析回原类型。不得凭空引入 revision()/set_revision() 一类看似自然但没有声明证据的方法。没有独立 revision 时仍须核对 upstream 尾数递增分支，不能只保持对象原样。"
+  ],
+  "repair_options": [
+    {
+      "when": "已确认当前版本缺少所需方法，锁定依赖不能升级，仓库上下文足以确定等价行为。",
+      "action": "在调用方维护兼容函数，用当前版本实际公开的接口实现该行为并配对边界测试；不要改系统 crate。"
+    },
+    {
+      "when": "依赖允许变更且可获得兼容新版本。",
+      "action": "准确声明最低 API 版本并同步相关约束；不能仅提升版本号而假定锁定离线环境会获得新 crate。"
+    },
+    {
+      "when": "方法确实存在而 receiver/trait/feature 不满足。",
+      "action": "按真实签名或可见性约束修改使用方式，核对所有权、借用、返回类型及 feature 的功能影响。"
+    }
+  ],
+  "avoid": [
+    "不要仅因 E0599 把 &mut T 改成 T，或把 mutating 方法猜成 consuming API。",
+    "不删除产生结果的步骤、不返回占位版本、不降低测试覆盖来隐藏 API 缺失。"
+  ],
+  "checks": [
+    "检查所用每个方法/字段在实际版本中可用，检查维护补丁与有效源码一致。",
+    "明确静态依据和缺失证据；没有构建反馈本身不妨碍写入已有依据的兼容候选。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Public language/compiler/API mechanisms; conditions require current source and log evidence. No Case identity, fixed patch, or target-build claim."
+  }
+}

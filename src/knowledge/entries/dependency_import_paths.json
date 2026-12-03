@@ -1,0 +1,66 @@
+{
+  "id": "dependency_import_paths",
+  "title": "依赖与声明文件查找：核对路径来源和包内导入",
+  "category": "configuration",
+  "triggers": [
+    "Imported target",
+    "includes non-existent path",
+    "INTERFACE_INCLUDE_DIRECTORIES",
+    "Unknown method \"get_compile_args\"",
+    ".pxd' not found",
+    "is not a type identifier",
+    "undeclared name not builtin"
+  ],
+  "tags": [
+    "cmake",
+    "meson",
+    "dependency",
+    "依赖路径",
+    "Cython",
+    "cimport",
+    "声明文件",
+    "搜索路径"
+  ],
+  "hypotheses": [
+    "依赖导出配置、版本接口或项目对依赖对象的使用方式不匹配。",
+    "声明文件存在但不能解析时，可能是包内导入被当成顶层导入，或实际构建入口未提供预期的声明搜索路径。"
+  ],
+  "investigation": [
+    "读取真正阻断生成的错误和其对应导入目标。",
+    "核对实际依赖版本、导出配置及项目的查找方式。",
+    "确认路径来源，避免把安装前缀或编译器版本目录写死。",
+    "遇到 Cython 声明缺失，先确认 .pxd 文件是否存在，再核对包结构、cimport 的绝对或相对含义、扩展模块完整名称、工作目录及 cythonize 的 include_path；C 编译器 include_dirs 不能代替声明文件搜索配置。",
+    "检查最早的声明查找错误与后续未声明名称、类型及 nogil 诊断的先后关系，不因下游错误数量多就逐个添加导入或修改锁行为。",
+    "若当前声明查找错误涉及共享引用，按需检查相关 .pyx、配套 .pxd 及间接导入；以日志和本次修改的影响范围决定调查范围。",
+    "若当前日志涉及 .pxd 声明导入，可按需调用 inspect_cython_imports 查找相关引用；不自动要求扫描全部 Cython 文件或登记额外待办。",
+    "导入配置报错应追到日志点名的具体目标及其传递依赖；修一个总目标不代表关联模块目标也正确。Fortran 模块路径还需匹配目标编译器 ABI 与实际安装文件。",
+    "不能通过删除所有不存在目录或创建空目录掩盖真实必需头文件/模块缺失。"
+  ],
+  "repair_options": [
+    {
+      "when": "项目采用了与实际构建工具不匹配的接口。",
+      "action": "按现有依赖和工具版本支持的接口调整调用。"
+    },
+    {
+      "when": "声明文件确实属于同一个包，而原有顶层 cimport 在项目实际入口无法解析。",
+      "action": "按已确认的包结构使用明确的包内相对 cimport，并检查所有相关 .pyx 和 .pxd；若声明设计为独立搜索目录，则在项目构建配置中设置可移植的 include_path。"
+    }
+  ],
+  "avoid": [
+    "不要创建空 include 目录伪造依赖存在。",
+    "不要无依据地删除整个依赖或功能模块。",
+    "不要通过只在本地检查命令中增加 -I、修改 sys.path 或环境变量，掩盖项目构建入口缺失的路径配置。",
+    "不要把声明查找失败造成的下游 nogil 错误直接当成需要获取 GIL 或删除 nogil 的证据。"
+  ],
+  "checks": [
+    "核对本轮报错引用的声明和实际搜索配置，保留当前修改涉及的包结构一致性。",
+    "如果外部执行转译，应按项目实际扩展名、目录和构建入口进行，不额外添加项目未配置的声明路径。",
+    "Agent 内无法转译不妨碍提交有源码依据的候选；后续编译、链接和功能行为交给外部构建，出现新失败后再依据新日志修复。"
+  ],
+  "schema_version": "1.0",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "既有通用知识结合开发调查归纳；新增建议未经本轮实验。仅保留需按当前日志和源码验证的机制，不包含案例身份、验证分数或固定答案。"
+  }
+}

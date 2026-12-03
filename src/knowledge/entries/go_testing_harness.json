@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "id": "go_testing_harness",
+  "title": "Go test driver private interface drift",
+  "category": "source_interface",
+  "triggers": [
+    "pc=0x0",
+    "not enough arguments in call to testing.MainStart",
+    "nopTestDeps"
+  ],
+  "tags": [
+    "compile",
+    "interface"
+  ],
+  "hypotheses": [
+    "A test helper in an installed dependency can target an older private testing interface."
+  ],
+  "investigation": [
+    "For a nil-PC crash, trace both the caller's nil/error control flow and the parser or callback provider. Search for go:linkname bindings to private standard-library symbols: a local declaration is not proof of a compatible target ABI. Where the public entry provides the required behavior, replace the private dependency at every call, verifying arguments, returned errors and header semantics on both partial and complete input.",
+    "Inspect the failing dependency source and Go's own MainStart, testDeps and matchStringOnly declarations. Read the application's test entrypoint and packaging GOPATH layout.",
+    "For an HTTP partial-header probe, err == nil is a successful parse, while io.ErrUnexpectedEOF can be the expected incomplete-input sentinel. A condition err != io.ErrUnexpectedEOF includes success. Trace its outer accumulation loop before returning: turning nil into a synthetic error still rejects a valid request.",
+    "The public request parser is http.ReadRequest(*bufio.Reader). URL request-URI parsing is url.ParseRequestURI from net/url, not net/http. Prefer the real public parser over reimplementing HTTP grammar. If the old wrapper distinguished Host-header retention, preserve that behavior explicitly using the parsed request; verify imports and each call signature against the actual supported Go version."
+  ],
+  "repair_options": [
+    {
+      "when": "When the observed target sources and active consumer match.",
+      "action": "Use the original test driver's testing.M when it is available and can flush coverage with empty test/bench/fuzz selectors in the child only. Alternatively mirror the exact new interface, including structurally identical corpus entry aliases and new methods for an empty run. Add the new argument only after satisfying every method. Apply dependency adaptations to a project-private copy/Go overlay used by the active test command; preserve file mode, path identity and original sources."
+    }
+  ],
+  "avoid": [
+    "Suppressing diagnostics or bypassing the original feature or test."
+  ],
+  "checks": [
+    "Retain test discovery, script subcommands, coverage output and child exit/panic behavior. An os.Exit replacement inside a defer changes control flow.",
+    "Keep successful partial-header parsing on its intended read/accumulation path. Error handling must distinguish nil, the expected incomplete-header sentinel, and real errors; reconcile every actual caller if a private binding is replaced by a public API."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Compiler and dependency interface migration."
+  }
+}

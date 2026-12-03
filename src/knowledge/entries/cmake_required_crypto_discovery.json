@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "id": "cmake_required_crypto_discovery",
+  "title": "Required crypto dependency discovery and locked providers",
+  "category": "configuration",
+  "triggers": [
+    "Could NOT find OpenSSL",
+    "OPENSSL_CRYPTO_LIBRARY",
+    "OPENSSL_INCLUDE_DIR"
+  ],
+  "tags": [
+    "build configuration"
+  ],
+  "hypotheses": [
+    "Finding versioned headers but no linkable library differs from a dependency export requiring both headers and a library. A runtime DSO alone does not provide a development interface."
+  ],
+  "investigation": [
+    "Read all missing cache variables and the find_dependency call stack. Compare the actual target package inventory, architecture, development symlinks, headers, pkg-config executable and multiarch library directory.",
+    "Check whether the consumer includes or exposes crypto headers, uses direct symbols, or loads an imported library with only a runtime dependency. Inspect the installed export before proposing an alternative."
+  ],
+  "repair_options": [
+    {
+      "when": "The real development library is installed but a finder fails to resolve its multiarch path.",
+      "action": "Feed the documented library cache variable with the actual compiler/target-multiarch library path from package metadata. Preserve the minimum version, headers, target linkage and enabled functionality. Check that changing only a root prefix changes the actual search result."
+    },
+    {
+      "when": "The public dependency export requires a missing development package.",
+      "action": "Declare an available matching development provider. If the locked pool lacks it, record that boundary and inspect genuine compatible interfaces already supplied. Never claim a header, version or imported target exists without verifying it."
+    }
+  ],
+  "avoid": [
+    "Do not fabricate include directories, set FOUND to true, disable cryptography/tests, or equate a runtime library with a development provider."
+  ],
+  "checks": [
+    "Confirm configure, actual link, enabled algorithms/plugins, tests and package artifacts. A timeout after entering tests is distinct from a repeated configure failure."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "Portable dependency-discovery and packaging guidance."
+  }
+}

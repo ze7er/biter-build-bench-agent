@@ -1,0 +1,42 @@
+{
+  "id": "igraph_weighted_radius_compatibility",
+  "title": "igraph 图半径与偏心率接口兼容",
+  "category": "interfaces",
+  "triggers": [
+    "igraph_radius_dijkstra",
+    "igraph_eccentricity_dijkstra"
+  ],
+  "tags": [
+    "igraph",
+    "weights",
+    "eccentricity"
+  ],
+  "hypotheses": [
+    "不同 C 核心版本可能提供带权偏心率接口而缺少较新的带权半径便捷接口。半径是所有顶点偏心率的最小值。"
+  ],
+  "investigation": [
+    "核对实际安装头文件、绑定里已有的偏心率调用和 Python 测试。可复用带权偏心率与全顶点选择器，并按正确参数顺序传入方向和权重。",
+    "空图的绑定结果按现存测试处理，不能对零长度向量直接取最小值。孤立顶点和不可达顶点对的处理也需保留 C 核心契约。",
+    "全对最短路矩阵中不可达距离的无穷值不能直接作为新错误条件。偏心率实现可能忽略不同连通分量间的顶点对，逐行取所有距离最大值会改变这项语义。"
+  ],
+  "repair_options": [
+    {
+      "when": "便捷半径 API 缺失，但安装核心已有适用的偏心率 API。",
+      "action": "复用现有偏心率结果计算半径，显式保留空图结果及权值错误处理，清理已建立的容器和选择器。"
+    }
+  ],
+  "avoid": [
+    "不要新增一个未从实际库核实的函数名，或把断开的图统一视为错误。"
+  ],
+  "checks": [
+    "The null graph (zero vertices) and an edgeless graph with existing vertices have different contracts: retain NaN for the null graph and zero eccentricity for isolated vertices. Initializing radius to zero before a loop over an empty eccentricity vector returns the wrong result even if the loop computes every nonempty graph correctly.",
+    "覆盖空图、非空无边图、带权和无权图、方向选项以及原错误路径。",
+    "在成功分支提前释放输入缓冲后，若还会落到原有公共清理出口，需要保留单一释放路径或明确重置所有权，避免重复释放。"
+  ],
+  "schema_version": "1.0",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "igraph 0.10 系列结构性质接口与绑定约定。https://igraph.org/c/html/0.10.8/igraph-Structural.html"
+  }
+}

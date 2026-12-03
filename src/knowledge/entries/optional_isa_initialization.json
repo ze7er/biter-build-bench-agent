@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "id": "optional_isa_initialization",
+  "title": "Optional instruction sets at package load",
+  "category": "runtime",
+  "triggers": [
+    "SIMD checks are not available",
+    "whether cpuid works",
+    ".onLoad failed"
+  ],
+  "tags": [
+    "runtime"
+  ],
+  "hypotheses": [
+    "Probe failure can mean the target cannot run the architecture-specific query. Inspect probe, returned feature and consumers separately."
+  ],
+  "investigation": [
+    "Follow load hooks to native initialization and every fatal minimum-ISA assertion. Compare configure input, generated definitions, actual compiler argv and both private and installed headers."
+  ],
+  "repair_options": [
+    {
+      "when": "The queried feature is specific to another ISA and a functional scalar implementation exists.",
+      "action": "Report that feature unavailable on the foreign ISA. Restrict any mandatory minimum-feature assertion to its applicable execution architecture. Keep option registration and all supported-platform runtime dispatch."
+    }
+  ],
+  "avoid": [
+    "Do not infer support from generic vector capability or a diagnostic suggesting a configuration option."
+  ],
+  "checks": [
+    "Verify both a negative query and the next consumer on the target. Verify real CPUID and its minimum-feature check still execute on x86."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "General source and current-log reasoning. No case identity or prepared repair."
+  }
+}

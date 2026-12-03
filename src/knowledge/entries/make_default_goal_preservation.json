@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "id": "make_default_goal_preservation",
+  "title": "新增Make规则时保留默认构建目标",
+  "category": "build",
+  "triggers": [
+    "default make goal",
+    "first target",
+    "default_make_goal_changed_to_object",
+    "新增对象规则",
+    "make -j"
+  ],
+  "tags": [
+    "Makefile",
+    "Makefile.in",
+    ".DEFAULT_GOAL",
+    "object rule",
+    "default goal"
+  ],
+  "hypotheses": [
+    "不带显式目标的make默认选择首个普通目标；在all前插入单个对象规则会让默认构建提前停在该对象，后续安装找不到程序。"
+  ],
+  "investigation": [
+    "从原日志核对make是否显式带all或程序目标。只有确实不带目标时，默认目标次序才直接控制该次构建。",
+    "读取Makefile的首个普通目标、include与条件分支以及.DEFAULT_GOAL。以点开头的特殊或后缀规则、百分号模式规则不等于普通默认目标；不要用文件中第一个冒号猜测。",
+    "新增对象配方或头文件依赖后，再核对默认目标是否仍覆盖原有程序集合。对生成的Makefile还要追踪本轮实际维护的输入及替换变量。"
+  ],
+  "repair_options": [
+    {
+      "when": "新增显式对象规则会抢占默认目标，原构建执行不带目标的make。",
+      "action": "保持原普通目标位于新增对象规则之前，或按项目惯例明确.DEFAULT_GOAL为原完整构建目标；保留对象进入实际链接集合的依赖关系，不以只编译对象或跳过安装替代包构建。"
+    }
+  ],
+  "avoid": [
+    "不要把成功生成一个.o当作全部程序都已生成。",
+    "不要为修复默认目标而删除必要对象或测试。"
+  ],
+  "checks": [
+    "默认make仍选择原完整程序目标；新增对象被正确编译和链接，安装文件仍有生成路径。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "通用Make默认目标规则，公开依据：https://www.gnu.org/software/make/manual/html_node/Goals.html 。无案例身份、修复补丁或历史验证结果。"
+  }
+}

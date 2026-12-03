@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "id": "cpp_member_pointer_abi",
+  "title": "Arm32与Arm64成员函数指针ABI及架构宏消费者",
+  "category": "portability",
+  "triggers": [
+    "AArch64",
+    "member function pointer",
+    "member pointer",
+    "virtual discriminator",
+    "adjustment field",
+    "architecture alias"
+  ],
+  "tags": [
+    "C++ ABI",
+    "Arm64",
+    "Arm32",
+    "member pointer",
+    "macro consumers"
+  ],
+  "hypotheses": [
+    "机器指令编码和C++对象ABI是不同契约。为A64指令增加专门架构分支时，原先ARM家族宏的其他ABI消费者仍可能需要同时覆盖32位和64位Arm。"
+  ],
+  "investigation": [
+    "从修改的架构别名反查所有条件分支消费者，分别辨别指令编码、缓存刷新、指针宽度、成员指针表示和调用约定；不能只修改最初失败的机器码写入点。",
+    "Arm官方cppabi64与GCC AArch64配置均把成员函数指针的虚函数标志放在adjustment/delta最低位，调整量编码为两倍的this偏移加标志；这一点与AArch32相同，与通用Itanium在ptr最低位放标志不同。",
+    "读取实际union字段、虚函数判定位、vtable偏移除数和this偏移解码。使用新架构宏后，旧解码分支若不再覆盖Arm64，就必须同步其真实条件，或保留用于共享ABI的家族宏。"
+  ],
+  "repair_options": [
+    {
+      "when": "为Arm64增加专用跳转指令编码或新的私有架构别名。",
+      "action": "对所有旧架构宏消费者逐项核对适用性：A32与A64的指令分支分开；共享的成员指针adjustment判位及缓存刷新契约继续覆盖两者。保留真实mock或虚调用功能以及原测试。"
+    }
+  ],
+  "avoid": [
+    "不由指针宽度或A64没有Thumb推断其成员指针必然使用通用Itanium表示。",
+    "不通过删除成员函数mock测试、禁用原功能或只检查机器码写入来替代ABI审核。"
+  ],
+  "checks": [
+    "成员函数指针的虚函数标志、this调整量和vtable偏移使用同一目标ABI定义。",
+    "新增架构别名后检查所有消费者，确保没有无意落入其他ABI的默认分支。",
+    "静态ABI核对只能支持预期修复，不等于真实目标构建或测试通过。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "公共ABI机制，不含项目标识、具体补丁或预制跳转代码。来源：https://github.com/ARM-software/abi-aa/blob/main/cppabi64/cppabi64.rst 与 https://github.com/gcc-mirror/gcc/blob/master/gcc/config/aarch64/aarch64.h 。"
+  }
+}

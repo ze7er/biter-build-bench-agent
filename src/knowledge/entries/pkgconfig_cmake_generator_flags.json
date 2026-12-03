@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "id": "pkgconfig_cmake_generator_flags",
+  "title": "pkg-config 泄漏 CMake 生成表达式与 Meson 依赖重组",
+  "category": "configuration",
+  "triggers": [
+    "COMPILE_LANGUAGE",
+    "C_COMPILER_SUPPORTS_OPENMP_SIMD",
+    "-fopenmp-simd",
+    "pkg-config",
+    "No such file or directory"
+  ],
+  "tags": [
+    "pkgconfig cmake generator flags",
+    "build configuration"
+  ],
+  "hypotheses": [
+    ".pc 的 Cflags 泄漏了未求值的 CMake $<...>，Meson 将它传给编译器，可能被误当作输入文件。"
+  ],
+  "investigation": [
+    "Raw pkg-config Cflags are shell-escaped: backslashes can precede angle brackets, so a raw whitespace split followed by contains($<) misses leaked expressions. Decode shell quoting first, then inspect decoded tokens. This mechanism can be established from exact output; never equate raw stdout with compiler argv.",
+    "Meson dependency.get_compile_args() is INVALID. Never call it. To obtain the external Cflags, use a version-supported pkg-config invocation with a parser preserving quoting (e.g. Python shlex); keep the helper project-owned and only extract known CMake expression tokens. Meson DSL .split() is unsafe for escaped arguments. Read existing project conventions and confirm interpreter availability.",
+    "确认原始编译命令、pkg-config 输出与 dependency() 对象注入链；不能只过滤额外 c_args 却让原依赖再次注入坏参数。",
+    "核对实际 Meson 版本支持的接口。没有通用 dep.get_compile_args()；Meson 不支持 JavaScript 风格的 list.filter(arg => ...)，使用 foreach 和列表追加。",
+    "识别表达式语义；不能任意删除所有 $<...>，其中可能包含必要宏、include 或链接条件。保留版本检查、链接顺序、传递依赖以及静态 Requires.private/Libs.private。"
+  ],
+  "repair_options": [
+    {
+      "when": "仓库拥有 .pc 生成来源。",
+      "action": "优先修正生成逻辑，让 pkg-config 得到适合目标消费者的实际参数，不导出 CMake 表达式。"
+    },
+    {
+      "when": "外部 .pc 不可修改，已确认问题仅为可选编译选项且能完整重建合法编译参数。",
+      "action": "Use a maintained helper to parse pkg-config --cflags via shlex, remove only verified optional malformed expressions, and return one intact argument per line for Meson. Combine these clean arguments with dep.partial_dependency(compile_args:false, includes:true, link_args:true, links:true, sources:true) inside declare_dependency; target consumes only the reconstructed dependency. Keep required versions and static dependency semantics; no dep.get_compile_args()."
+    }
+  ],
+  "avoid": [
+    "Do not ignore failures of a required pkg-config Cflags query or decoding helper. Use check:true (or explicitly inspect a result and raise an error); check:false followed by stdout-only consumption or an empty-flags fallback drops required compiler inputs. Limit removal to the confirmed optional malformed expression family.",
+    "不能用 find_library 单独替换完整依赖而丢掉 include/defines/间接链接项。",
+    "不能将含转义空格的 pkg-config 输出直接 .split() 后假定参数等价；无法可靠恢复时修复来源或采用有证据的解析方案。"
+  ],
+  "checks": [
+    "Reject direct raw pkg-config stdout().split() / stdout().strip().split() repairs. Exercise a parser fixture containing escaped generator-expression brackets, an escaped-space include path, and a quoted define; confirm only the observed optional malformed flag disappears and each legitimate argument remains one argv element.",
+    "回读最终目标依赖列表，检查坏 token 不会从旧对象重新注入；外部编译、链接、测试与完整打包分别验证。",
+    "partial_dependency defaults unspecified include/link/source components to false. Specifying only compile_args:false drops ALL components; explicitly retain required components. A foreach filter cannot compensate for an invalid DSL method."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "研究报告中可复用机制，经当前工具能力与公开接口复核；不是案例答案或当前修复成功证据。https://mesonbuild.com/Reference-manual_returned_dep.html#deppartial_dependency"
+  }
+}

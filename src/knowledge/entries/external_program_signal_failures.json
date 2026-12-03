@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "id": "external_program_signal_failures",
+  "title": "外部程序退出状态与指令兼容",
+  "category": "tests",
+  "triggers": [
+    "Got error code",
+    "SIGILL",
+    "Illegal instruction",
+    "signal: illegal instruction"
+  ],
+  "tags": [
+    "subprocess",
+    "returncode",
+    "shell=True",
+    "SSE4.2"
+  ],
+  "hypotheses": [
+    "外部程序异常退出可表现为包装层断言。shell 状态通常按 128 加信号编码，Python 直接子进程的负返回值表示信号；数值单独不能证明具体故障指令。"
+  ],
+  "investigation": [
+    "读取实际命令、shell 调用方式、stderr、输入和可执行路径，定位断言前哪个程序先失败。",
+    "直接执行相同二进制和输入，核对信号、CPU 特性、加载库及原生栈。区分硬件指令要求、运行时分派错误和其他非法指令原因。",
+    "使用发行版已修复记录时核对受影响及修复版本。旧版 BLAST 的 x86 构建曾因意外要求 SSE4.2 而修正配置为 --without-sse42；该配置属于外部工具自身的构建。",
+    "先确认当前仓库是否拥有故障组件或其构建配置。固定依赖中的错误无法通过给无关包装层增加编译参数改变。",
+    "本机通过时，可保留有条件的上游修复建议和缺失证据，分别记录公开修复与当前输入验证。"
+  ],
+  "repair_options": [
+    {
+      "when": "故障指令及版本记录证明原生依赖对最低 CPU 能力提出了过高要求，且其构建在可修改范围内。",
+      "action": "在该组件支持的配置入口采用有依据的兼容实现或正确的运行时分派，保留包装器对正常退出和有效输出的检查。"
+    }
+  ],
+  "avoid": [
+    "不接受异常退出码冒充成功；不把某个工具的选项加到另一个项目；不根据 132 单独断定缺少 SSE4.2；不修改锁定外部二进制后声称源码补丁已修复。"
+  ],
+  "checks": [
+    "可核对故障组件、版本和选项所有者；同一输入确实得到有效结果；保留原输出校验；未取得目标环境验证时明确标注。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "从公开上游接口、发行版修复记录和源码调查抽象的方法。公开修复的适用条件需与当前版本、输入和可修改范围核对；未获得当前案例修复效果证明。"
+  }
+}

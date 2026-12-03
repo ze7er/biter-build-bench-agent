@@ -1,0 +1,50 @@
+{
+  "id": "cython_callback_exception_contract",
+  "title": "Cython 3 回调函数与 C 函数指针异常契约",
+  "category": "interface_compatibility",
+  "triggers": [
+    "Cannot assign type",
+    "Exception values are incompatible",
+    "noexcept",
+    "except *"
+  ],
+  "tags": [
+    "Cython",
+    "callback",
+    "异常规范"
+  ],
+  "hypotheses": [
+    "Cython 3 的非 extern cdef 函数默认可能传播 Python 异常，与 C 回调要求不兼容。"
+  ],
+  "investigation": [
+    "分别读注册函数、参数中的函数指针、实际回调定义与完整函数体。",
+    "确认差异属于回调本体，还是返回值、参数、调用约定等其他契约。",
+    "只有核实回调没有需要传播的 Python 异常时，才能使其定义满足 noexcept 契约。",
+    "若本轮日志同时有声明查找错误，先分清它产生的类型或 nogil 连锁诊断，不据此批量改异常或锁行为。"
+  ],
+  "repair_options": [
+    {
+      "when": "函数指针要求不传播异常，且回调实现已经核实符合这一契约。",
+      "action": "修改实际回调定义及相关声明，并复查所有注册点。"
+    },
+    {
+      "when": "回调可能产生需要处理的异常。",
+      "action": "按外部接口支持的协议处理边界错误，保留错误可见性，不能盲加 noexcept。"
+    }
+  ],
+  "avoid": [
+    "不要只给外层注册函数添加 noexcept。",
+    "不要强制转换、吞异常或使用空回调。",
+    "回调改对不代表声明导入等独立阻断已经解决。"
+  ],
+  "checks": [
+    "检查回调本体、声明和全部注册点。",
+    "按项目真实路径检查所有受影响模块；局部转译不能代表原生编译、链接或资源清理行为已验证。"
+  ],
+  "schema_version": "1.0",
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "公开接口与编译工具文档整理的通用调查方法；不含案例标识、源码补丁或成功承诺。"
+  }
+}

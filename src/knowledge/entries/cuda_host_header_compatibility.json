@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "id": "cuda_host_header_compatibility",
+  "title": "CUDA frontend and AArch64 libc vector-math headers",
+  "category": "configuration",
+  "triggers": [
+    "__Float32x4_t",
+    "__Float64x2_t",
+    "__SVFloat32_t",
+    "__SVFloat64_t",
+    "__SVBool_t",
+    "math-vector.h",
+    "cudafe++"
+  ],
+  "tags": [
+    "build configuration"
+  ],
+  "hypotheses": [
+    "nvcc/cudafe may advertise its host GCC version while lacking GCC-specific ASIMD/SVE builtin types exposed by AArch64 glibc headers. GPU architecture flags cannot supply CPU frontend types."
+  ],
+  "investigation": [
+    "Locate the failing CUDA compiler-identification command, header chain, CUDA and glibc versions. Separate toolkit discovery, host compiler, CUDA frontend and GPU code generation.",
+    "A compatibility input for compiler identification must be active before enable_language(CUDA), not only in later target options. Trace every overwriting flag assignment."
+  ],
+  "repair_options": [
+    {
+      "when": "The original diagnostic confirms unsupported AArch64 vector-math declarations in the CUDA frontend.",
+      "action": "Consider a project-owned bits/math-vector.h include override restricted to __CUDACC__ and __aarch64__, using glibc bits/libm-simd-decl-stubs.h for generic declarations; all unaffected compilation uses include_next. Supply its include directory in CUDA flags before compiler identification and retain it for CUDA targets. Verify scalar math and normal C/C++ headers remain intact."
+    },
+    {
+      "when": "An installed, dependency-compatible host/frontend combination is proven available.",
+      "action": "Select that supported combination through maintained build configuration instead of inventing types or changing the package environment."
+    }
+  ],
+  "avoid": [
+    "-arch=native and -gencode select GPU code generation, not CPU ASIMD/SVE type support.",
+    "Do not edit system headers, fake builtin vector typedefs, disable CUDA, or claim an earlier toolkit-discovery failure proves the compiler-identification error fixed."
+  ],
+  "checks": [
+    "Inspect the include override guard, pre-enable_language flag propagation and unchanged GPU targets. Without executing compiler identification, call this a reviewed candidate only."
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "https://sourceware.org/pipermail/glibc-bugs/2023-November/055719.html ; https://github.com/bminor/glibc/blob/glibc-2.38/bits/math-vector.h ; reviewed compatibility hypothesis, not a validated repair."
+  }
+}

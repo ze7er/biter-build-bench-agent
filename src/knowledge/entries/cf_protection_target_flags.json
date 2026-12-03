@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "id": "cf_protection_target_flags",
+  "title": "控制流保护选项的目标探测与实际消费点",
+  "category": "configuration",
+  "triggers": [
+    "-fcf-protection",
+    "-fcf-protection=full",
+    "not supported for this target"
+  ],
+  "tags": [
+    "cf protection target flags",
+    "build configuration"
+  ],
+  "hypotheses": [
+    "控制流保护被硬编码进了不支持它的目标编译命令；仅增加一个条件变量不会移除原字面选项。"
+  ],
+  "investigation": [
+    "追加维护者参数时检查 GNU Make 的展开时机。递归赋值 X = $(X) ... 在导出到子进程时递归，clean 也会中止。需要保留前值时用适当的追加或立即展开，并检查所有生效的条件分支。",
+    "search_code 返回命中窗口及截断标记；长 CFLAGS 行应围绕实际报错参数读取，不因前缀没显示就认为选项不存在。",
+    "沿当前 CC/CXX、交叉编译参数、维护模板和实际生成文件找到全部消费点，确认独立构建入口是否各自得到变量定义。"
+  ],
+  "repair_options": [
+    {
+      "when": "目标工具链拒绝该可选加固参数，支持的平台需保持原行为。",
+      "action": "用目标编译器编译最小探针（不运行目标程序），或有证据的精确目标条件控制该参数；移除原硬编码副本，在每个独立入口定义或包含探测结果。保持其余 flags、支持平台的加固及链接需求。"
+    }
+  ],
+  "avoid": [
+    "非 arm64 不等于支持，不能按宿主 uname 判断；不把 =none 当成所有目标都支持的关闭方式。",
+    "不要添加未被命令引用的变量，或让另一个独立 Makefile 引用未定义变量。"
+  ],
+  "checks": [
+    "Dpkg维护变量需要进入dh/dpkg-buildflags的子进程环境。普通Make赋值不等于export；若没有include生产者或显式环境桥接，新增DEB_*FLAGS_MAINT_STRIP/APPEND必须导出。追加一个合法选项不会抵消仍存在的无法识别选项。",
+    "回读所有相关配置并追踪失败命令的实际变量展开，确认非法字面参数已移除；用外部构建验证，静态结构不等于编译通过。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "研究报告中可复用机制，经当前工具能力与公开接口复核；不是案例答案或当前修复成功证据。https://gcc.gnu.org/onlinedocs/gcc/Instrumentation-Options.html"
+  }
+}

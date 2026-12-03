@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "id": "cross_arch_simd_intrinsics",
+  "title": "跨架构 SIMD 头文件与算法语义移植",
+  "category": "configuration",
+  "triggers": [
+    "Compatibility with CMake < 3.5 has been removed",
+    "emmintrin.h",
+    "__m128i",
+    "_mm_",
+    "SSE2",
+    "SIMDe"
+  ],
+  "tags": [
+    "cross arch simd intrinsics",
+    "build configuration"
+  ],
+  "hypotheses": [
+    "x86 SIMD 头文件和算法在其他 ISA 上不可直接编译；去掉 -msse2 或改一个 include 不能替代向量类型和内建操作的真实实现。"
+  ],
+  "investigation": [
+    "架构迁移中，配置阶段首错会遮住后续编译错误。修复最低策略版本后，使用 inspect_simd_portability 验证实际启用目标及公开头文件是否无条件引用源架构头；若发现这些事实，用已有可移植实现覆盖，并检查安装闭包。",
+    "先确认日志确实进入 SIMD 编译失败，再检查受影响目标、公共头、向量操作、对齐分配/释放、边界加载、饱和算术及原测试。",
+    "agent自带固定版本SIMDe公共头文件及许可，独立于Case的可选dependency-file-index。用enable_tool_capability启用simd，再用inspect_simd_portability核验本地清单，随后由模型显式调用import_simde_headers导入原文件。dependency_index_not_supplied只表示外部依赖索引未提供，不能据此认定自带离线SIMDe不存在；项目集成代码仍须根据当前源码自行编写。",
+    "SIMDe 的原生名称兼容模式通过在包含头文件之前定义 SIMDE_ENABLE_NATIVE_ALIASES 启用。也可完整手工映射，但必须同时覆盖使用到的向量类型和函数，且每个映射目标必须真实存在。",
+    "导入工具给出的 include_root 是包含 simde 子目录的目录，应与项目的 include 搜索路径和公开头安装路径配合。SIMDe intrinsic 头没有自动提供 _mm_malloc/_mm_free 的本地兼容定义，需核对项目已有分配器和对齐要求。",
+    "对所有实际编译的调用者追踪本地include闭包。把分配器声明放在一个头文件，并不会自动让其他只包含另一个头文件的.cpp看见它；新增提供者进入库源列表也不等于调用点已有声明。"
+  ],
+  "repair_options": [
+    {
+      "when": "当前内建操作在已有 SIMDe 工具支持范围，原算法需要保留。",
+      "action": "使用既有 SIMDe 兼容能力，补齐构建与公开头依赖，保留 x86 原路径及算法；超出范围时依据真实操作实现等价 NEON/标量路径并检查边界。"
+    }
+  ],
+  "avoid": [
+    "不能因移植较大就停止在 cmake 配置通过；也不能用空实现、删算法/测试或全局伪装 x86 宏绕过错误。"
+  ],
+  "checks": [
+    "逐个翻译单元核对分配函数的可见性：某个.cpp里的static _mm_malloc/_mm_free不能为其他.cpp提供声明。共享兼容实现要放入每个调用者实际包含的头文件或有声明的公共提供者，避免重复定义；已安装的公开头文件新增依赖时，依赖头文件也必须安装到真实搜索路径。",
+    "extern \"C\"改变函数的语言链接，并不取消C++调用前的声明要求。逐个确认所有调用者通过自身实际include路径看见同一对分配/释放声明，保持唯一外部定义或每单元一致的内联实现。",
+    "外部构建覆盖目标编译、链接、原测试和算法边界；静态 SIMD 清单或工具执行成功不是数值等价证明。",
+    "新增公共依赖的安装也属于修复闭包。GNUInstallDirs的CMAKE_INSTALL_DOCDIR默认包含源码项目名，不一定等于Debian二进制包名；新装入debian/tmp的COPYING必须有实际.install/.docs等接收路径。compat13不能遗留未认领文件后依靠关闭dh_missing完成打包。"
+  ],
+  "confidence": "reviewed_guidance_not_verified_repair",
+  "provenance": {
+    "kind": "curated_general_pattern",
+    "scope": "研究报告中可复用机制，经当前工具能力与公开接口复核；不是案例答案或当前修复成功证据。"
+  }
+}
